@@ -4,13 +4,14 @@ from src.core.process import Process
 
 
 class ProcessChecker:
-    def __init__(self, workingContext):
+    def __init__(self, workingContext, clock=time.time):
         self._context = workingContext
+        self._clock = clock
         self._lastNotified: dict[int, float] = {}
 
     @classmethod
-    def workingWith(cls, workingContext):
-        return cls(workingContext=workingContext)
+    def workingWith(cls, workingContext, clock=time.time):
+        return cls(workingContext=workingContext, clock=clock)
 
     def checkAll(self) -> list[tuple[Process, int]]:
         """Query all monitored processes and return (process, gdi_count) pairs.
@@ -28,7 +29,7 @@ class ProcessChecker:
             return
         if count < self._context.gdiCriticalThreshold():
             return
-        now = time.time()
+        now = self._clock()
         if now - self._lastNotified.get(process.pid, 0) >= self._context.notificationCooldown():
             self._lastNotified[process.pid] = now
             self._context.publish(
