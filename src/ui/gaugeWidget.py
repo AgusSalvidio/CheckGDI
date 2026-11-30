@@ -314,7 +314,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         tickColor=GAUGE_VEGLIA_TICK, numberColor=GAUGE_VEGLIA_NUMBER, fontFamily="Bahnschrift", thinTicks=True,
         needleColor=GAUGE_VEGLIA_NEEDLE, needleTailColor=GAUGE_VEGLIA_TICK, needleLengthRatio=0.98,
         hubRingColor=GAUGE_VEGLIA_TICK, hubCapColor=GAUGE_HUB,
-        labelText="GDI\nx100", labelYRatio=0.30, labelFontRatio=0.075, numberFontRatio=0.12,
+        labelText="GDI\nx1000", labelYRatio=0.30, labelFontRatio=0.075, numberFontRatio=0.12,
         # Same 270° sweep as classic, but rotated so 0 sits at 3 o'clock (gap moves to top-right).
         angleStart=0.0, angleSweep=270.0,
     ),
