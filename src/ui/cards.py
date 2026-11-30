@@ -99,12 +99,4 @@ def _onGaugeAreaResize(canvas: tk.Canvas, event: "tk.Event", count: int, context
 def drawGauge(canvas: tk.Canvas, width: int, height: int, count: int, context) -> None:
     if not canvas.winfo_exists():
         return
-    gaugeWidget.draw(
-        canvas, width, height,
-        count, context.gdiMax(),
-        context.zones(),
-        context.gaugeStyle(), context.needleStyle(),
-        context.needleColor(), context.zoneMode(),
-        context.accentColor(), context.numberColor(), context.dialColor(),
-        context.needleThickness(), context.fontFamily(),
-    )
+    gaugeWidget.draw(canvas, width, height, count, context.gdiMax(), context.design())

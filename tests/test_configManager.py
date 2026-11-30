@@ -76,6 +76,27 @@ class ConfigManagerTest(unittest.TestCase):
 
         self.assertEqual((100, 900), (zones.warnThreshold, zones.criticalThreshold))
 
+    def testGaugeDesignGathersEveryVisualSettingFromTheEnvironment(self):
+        design = self.configuredWith(
+            GAUGE_STYLE="retro", NEEDLE_STYLE="slim", NEEDLE_THICKNESS="2", GAUGE_FONT_FAMILY="Consolas",
+            GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
+        ).gaugeDesign()
+
+        self.assertEqual(("retro", "slim", 2.0, "consolas"),
+                         (design.gaugeStyle, design.needleStyle, design.needleThickness, design.fontFamily))
+        self.assertEqual(8000, design.zones.warnThreshold)
+        self.assertEqual("auto", design.dialColor)
+
+    def testBezelAndTickColorsDefaultToTheStyleAndCanBeConfigured(self):
+        defaults = self.configuredWith().gaugeDesign()
+        configured = self.configuredWith(
+            GAUGE_BEZEL_LIGHT_COLOR="#111111", GAUGE_BEZEL_DARK_COLOR="#222222", GAUGE_TICK_COLOR="#333333",
+        ).gaugeDesign()
+
+        self.assertEqual(("auto", "auto", "auto"), (defaults.bezelLightColor, defaults.bezelDarkColor, defaults.tickColor))
+        self.assertEqual(("#111111", "#222222", "#333333"),
+                         (configured.bezelLightColor, configured.bezelDarkColor, configured.tickColor))
+
 
 if __name__ == "__main__":
     unittest.main()

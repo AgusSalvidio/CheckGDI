@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 
+from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 
 NEEDLE_THICKNESS_MIN = 0.5
@@ -106,3 +107,12 @@ class ConfigManager:
 
     def needleThickness(self) -> float:
         return self._float("NEEDLE_THICKNESS", 1.0, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX)
+
+    def gaugeDesign(self) -> GaugeDesign:
+        return GaugeDesign(
+            gaugeStyle=self.gaugeStyle(), needleStyle=self.needleStyle(), needleColor=self.needleColor(),
+            zoneMode=self.zoneMode(), accentColor=self.accentColor(), numberColor=self.numberColor(),
+            dialColor=self.dialColor(), needleThickness=self.needleThickness(), fontFamily=self.fontFamily(),
+            zones=self.zones(), bezelLightColor=self._str("GAUGE_BEZEL_LIGHT_COLOR", "auto"),
+            bezelDarkColor=self._str("GAUGE_BEZEL_DARK_COLOR", "auto"), tickColor=self._str("GAUGE_TICK_COLOR", "auto"),
+        )

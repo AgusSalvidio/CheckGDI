@@ -16,6 +16,7 @@ from src.ui.palette import (
     GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON, GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_NUMBER,
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
 )
+from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 
 # Sweep goes clockwise from bottom-left (135°) through the top to bottom-right (405°=45°),
@@ -358,15 +359,22 @@ def defaultFontFamily(gaugeStyle: str) -> str:
     return _analogSpec(gaugeStyle).fontFamily
 
 
+def _resolved(value: str, styleDefault: str) -> str:
+    """A design value of "auto" means "use the gauge style's own default"."""
+    return styleDefault if value == "auto" else value
+
+
 def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: int, gdiMax: int,
-                 zones: Zones, needleStyle: str, needleColor: str,
-                 zoneMode: str, accentColor: str, numberColor: str, dialColor: str,
-                 needleThickness: float, fontFamily: str, spec: AnalogGaugeSpec) -> None:
+                 design: GaugeDesign, spec: AnalogGaugeSpec) -> None:
     """Shared renderer for every analog (needle-based) gauge style, parametrized by `spec`."""
     faceRadius = radius * spec.faceRadiusRatio
     # Bezel's inner edge must reach the face radius exactly, or a gap of canvas background shows through.
-    _drawMetalBezel(canvas, cx, cy, radius, faceRadius, spec.bezelLight, spec.bezelDark, rings=spec.bezelRings)
-    effectiveDial = spec.faceColor if dialColor == "auto" else dialColor
+    _drawMetalBezel(
+        canvas, cx, cy, radius, faceRadius,
+        _resolved(design.bezelLightColor, spec.bezelLight), _resolved(design.bezelDarkColor, spec.bezelDark),
+        rings=spec.bezelRings,
+    )
+    effectiveDial = _resolved(design.dialColor, spec.faceColor)
     canvas.create_oval(
         cx - faceRadius, cy - faceRadius, cx + faceRadius, cy + faceRadius,
         fill=effectiveDial, outline="",
@@ -378,13 +386,14 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
             outline=spec.innerRingColor, width=1,
         )
 
-    effectiveNeedle = spec.needleColor if needleColor == "auto" else needleColor
-    effectiveAccent = effectiveNeedle if accentColor == "auto" else accentColor
-    effectiveNumber = spec.numberColor if numberColor == "auto" else numberColor
-    effectiveFont = spec.fontFamily if fontFamily == "auto" else fontFamily
+    effectiveNeedle = _resolved(design.needleColor, spec.needleColor)
+    effectiveAccent = _resolved(design.accentColor, effectiveNeedle)
+    effectiveNumber = _resolved(design.numberColor, spec.numberColor)
+    effectiveFont = _resolved(design.fontFamily, spec.fontFamily)
     _drawTicksAndNumbers(
-        canvas, cx, cy, faceRadius, gdiMax, spec.tickColor, effectiveNumber, effectiveFont, zones, thin=spec.thinTicks,
-        zoneMode=zoneMode, accentColor=effectiveAccent,
+        canvas, cx, cy, faceRadius, gdiMax, _resolved(design.tickColor, spec.tickColor), effectiveNumber,
+        effectiveFont, design.zones, thin=spec.thinTicks,
+        zoneMode=design.zoneMode, accentColor=effectiveAccent,
         angleStart=spec.angleStart, angleSweep=spec.angleSweep,
     )
 
@@ -404,7 +413,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
     pct = min(count / gdiMax, 1.0)
     _drawNeedle(
         canvas, cx, cy, _angleFor(pct, spec.angleStart, spec.angleSweep), faceRadius * spec.needleLengthRatio,
-        needleStyle, effectiveNeedle, spec.needleTailColor, effectiveAccent, needleThickness,
+        design.needleStyle, effectiveNeedle, spec.needleTailColor, effectiveAccent, design.needleThickness,
     )
     _drawHub(canvas, cx, cy, faceRadius, spec.hubRingColor, spec.hubCapColor, effectiveDial)
 
@@ -597,11 +606,7 @@ def isRectangularStyle(gaugeStyle: str) -> bool:
     return gaugeStyle in RECTANGULAR_GAUGE_STYLES
 
 
-def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int,
-          zones: Zones, gaugeStyle: str, needleStyle: str,
-          needleColor: str = "auto", zoneMode: str = "multicolor", accentColor: str = "auto",
-          numberColor: str = "auto", dialColor: str = "auto", needleThickness: float = 1.0,
-          fontFamily: str = "auto") -> None:
+def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
     if not canvas.winfo_exists():
         return
     canvas.delete("all")
@@ -609,6 +614,9 @@ def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int,
         return
 
     cx, cy = width / 2, height / 2
+    gaugeStyle, zones, zoneMode = design.gaugeStyle, design.zones, design.zoneMode
+    numberColor, dialColor, needleColor = design.numberColor, design.dialColor, design.needleColor
+    accentColor, fontFamily = design.accentColor, design.fontFamily
 
     if gaugeStyle == "jdm":
         _drawJdmBar(
@@ -629,9 +637,5 @@ def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int,
     if gaugeStyle == "digital":
         _drawDigital(canvas, cx, cy, radius, count, gdiMax, zones, dialColor, fontFamily)
     else:
-        spec = _analogSpec(gaugeStyle)
-        _drawAnalog(
-            canvas, cx, cy, radius, count, gdiMax, zones, needleStyle,
-            needleColor, zoneMode, accentColor, numberColor, dialColor, needleThickness, fontFamily, spec,
-        )
+        _drawAnalog(canvas, cx, cy, radius, count, gdiMax, design, _analogSpec(gaugeStyle))
 

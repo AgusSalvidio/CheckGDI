@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 
+from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 from src.ui import gaugeWidget
 
@@ -13,9 +14,12 @@ ZONES = Zones(2000, 6000, SAFE, WARN, CRITICAL)
 def drawnWith(gaugeStyle, count, zones=ZONES, zoneMode="multicolor"):
     canvas = MagicMock()
     canvas.winfo_exists.return_value = True
-    gaugeWidget.draw(
-        canvas, 400, 400, count, 10000, zones, gaugeStyle, "classic", zoneMode=zoneMode,
+    design = GaugeDesign(
+        gaugeStyle=gaugeStyle, needleStyle="classic", needleColor="auto", zoneMode=zoneMode,
+        accentColor="auto", numberColor="auto", dialColor="auto", needleThickness=1.0,
+        fontFamily="auto", zones=zones, bezelLightColor="auto", bezelDarkColor="auto", tickColor="auto",
     )
+    gaugeWidget.draw(canvas, 400, 400, count, 10000, design)
     return canvas
 
 

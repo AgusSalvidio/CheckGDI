@@ -299,6 +299,23 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual(9000, context.gdiCriticalThreshold())
 
+    # ── Design ────────────────────────────────────────────────────────────────
+
+    def testASavedDesignKeepsItsBezelAndTickColors(self):
+        context = self.contextWith(stored={"profiles": {"Night": {"bezelLightColor": "#101010", "tickColor": "#202020"}}})
+
+        self.assertEqual(("#101010", "auto", "#202020"),
+                         (context.design().bezelLightColor, context.design().bezelDarkColor, context.design().tickColor))
+
+    def testAReplacedDesignIsSavedInTheActiveProfile(self):
+        context = self.contextWith()
+
+        context.setDesign(context.design().replacing(bezelDarkColor="#303030", gaugeStyle="retro"))
+
+        saved = self.store.stored["profiles"]["Default"]
+        self.assertEqual(("#303030", "retro"), (saved["bezelDarkColor"], saved["gaugeStyle"]))
+        self.assertEqual("retro", context.gaugeStyle())
+
 
 if __name__ == "__main__":
     unittest.main()
