@@ -146,6 +146,16 @@ All of the gauge design/needle/color settings above belong to a **profile**, sho
 
 ---
 
+## Tests
+
+Tests use the standard library `unittest`, so they need no extra dependency. From the project root, with the virtual environment active:
+
+```cmd
+python -m unittest discover -s tests
+```
+
+---
+
 ## License 📋
 
 - The code is licensed under [MIT](LICENSE).
