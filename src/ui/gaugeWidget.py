@@ -90,7 +90,7 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
 
 
-def _zoneColor(count: int, warnThreshold: int, criticalThreshold: int) -> str:
+def colorForCount(count: int, warnThreshold: int, criticalThreshold: int) -> str:
     if count >= criticalThreshold:
         return COLOR_RED
     if count >= warnThreshold:
@@ -582,7 +582,7 @@ def _drawDigital(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: 
     _drawArcBand(canvas, cx, cy, ringRadius, ringWidth, 0.0, 1.0, GAUGE_DIGITAL_TRACK)
 
     pct = min(count / gdiMax, 1.0)
-    color = _zoneColor(count, warnThreshold, criticalThreshold)
+    color = colorForCount(count, warnThreshold, criticalThreshold)
     _drawArcBand(canvas, cx, cy, ringRadius, ringWidth, 0.0, max(pct, 0.006), color)
 
     # End-of-scale reference ticks at 0 / 25 / 50 / 75 / 100 %
