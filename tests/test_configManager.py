@@ -53,6 +53,29 @@ class ConfigManagerTest(unittest.TestCase):
     def testInvalidNeedleThicknessFallsBackToDefault(self):
         self.assertEqual(1.0, self.configuredWith(NEEDLE_THICKNESS="thick").needleThickness())
 
+    def testZonesTakeTheirThresholdsFromTheEnvironment(self):
+        zones = self.configuredWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000").zones()
+
+        self.assertEqual(8000, zones.warnThreshold)
+        self.assertEqual(9000, zones.criticalThreshold)
+
+    def testZonesHaveDistinctDefaultColors(self):
+        zones = self.configuredWith().zones()
+
+        self.assertEqual(3, len({zones.safeColor, zones.warnColor, zones.criticalColor}))
+
+    def testZoneColorsCanBeConfigured(self):
+        zones = self.configuredWith(
+            GAUGE_ZONE_SAFE_COLOR="#111111", GAUGE_ZONE_WARN_COLOR="#222222", GAUGE_ZONE_CRITICAL_COLOR="#333333",
+        ).zones()
+
+        self.assertEqual(("#111111", "#222222", "#333333"), (zones.safeColor, zones.warnColor, zones.criticalColor))
+
+    def testZonesWithSwappedThresholdsInTheEnvironmentAreOrdered(self):
+        zones = self.configuredWith(GDI_WARN_THRESHOLD="900", GDI_CRITICAL_THRESHOLD="100").zones()
+
+        self.assertEqual((100, 900), (zones.warnThreshold, zones.criticalThreshold))
+
 
 if __name__ == "__main__":
     unittest.main()

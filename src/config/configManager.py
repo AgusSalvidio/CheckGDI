@@ -1,6 +1,8 @@
 import os
 from dotenv import load_dotenv
 
+from src.core.zones import Zones
+
 NEEDLE_THICKNESS_MIN = 0.5
 NEEDLE_THICKNESS_MAX = 3.0
 
@@ -49,6 +51,15 @@ class ConfigManager:
 
     def gdiMax(self) -> int:
         return self._int("GDI_MAX", 10000)
+
+    def zones(self) -> Zones:
+        warn, critical = sorted((self.gdiWarnThreshold(), self.gdiCriticalThreshold()))
+        return Zones(
+            warn, critical,
+            self._str("GAUGE_ZONE_SAFE_COLOR", "#22c55e"),
+            self._str("GAUGE_ZONE_WARN_COLOR", "#eab308"),
+            self._str("GAUGE_ZONE_CRITICAL_COLOR", "#dc2626"),
+        )
 
     # ── Notifications ────────────────────────────────────────────────────────
 
