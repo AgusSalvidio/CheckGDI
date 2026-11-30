@@ -124,6 +124,9 @@ celerybeat.pid
 .venv
 env/
 venv/
+
+# Persisted UI settings (per-machine, not part of the repo)
+.gdi_monitor_settings.json
 ENV/
 env.bak/
 venv.bak/
@@ -170,3 +173,8 @@ cython_debug/
 
 #txt
 *.txt
+
+#png
+*.png
+
+/_previews
