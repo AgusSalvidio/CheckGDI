@@ -3,19 +3,11 @@ card, or a resizable gauge card with its own analog/digital tachometer canvas.""
 
 import tkinter as tk
 
-from src.ui.palette import BG_CARD, FG_HEADER, FG_MUTED, BAR_BG, COLOR_GREEN, COLOR_YELLOW, COLOR_RED
+from src.ui.palette import BG_CARD, FG_HEADER, FG_MUTED, BAR_BG
 from src.ui import gaugeWidget
 from src.core.process import Process
 
 MIN_GAUGE_SIDE = 120
-
-
-def colorForCount(count: int, warnThreshold: int, criticalThreshold: int) -> str:
-    if count >= criticalThreshold:
-        return COLOR_RED
-    if count >= warnThreshold:
-        return COLOR_YELLOW
-    return COLOR_GREEN
 
 
 def _renderCardHeader(card: tk.Widget, process: Process) -> None:
@@ -33,7 +25,7 @@ def _renderCardHeader(card: tk.Widget, process: Process) -> None:
 
 
 def renderBarCard(body: tk.Widget, process: Process, count: int, context) -> None:
-    color = colorForCount(count, context.gdiWarnThreshold(), context.gdiCriticalThreshold())
+    color = gaugeWidget.colorForCount(count, context.gdiWarnThreshold(), context.gdiCriticalThreshold())
     pct = min(count / context.gdiMax(), 1.0)
 
     card = tk.Frame(body, bg=BG_CARD, padx=10, pady=6)

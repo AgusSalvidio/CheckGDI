@@ -1,0 +1,249 @@
+import unittest
+
+from src.applicationContext import ApplicationContext
+from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MAX
+
+
+class InMemorySettingsStore:
+    """Stands in for the disk: keeps what would have been written."""
+
+    def __init__(self, stored=None):
+        self.stored = stored or {}
+        self.saveCount = 0
+
+    def load(self):
+        return dict(self.stored)
+
+    def save(self, values):
+        self.stored = dict(values)
+        self.saveCount += 1
+
+
+class RecordingProcessManager:
+    def __init__(self):
+        self.namesAsked = None
+
+    def processesNamed(self, names):
+        self.namesAsked = names
+        return []
+
+    def gdiCountFor(self, process):
+        return 42
+
+
+class RecordingNotifier:
+    def __init__(self):
+        self.published = []
+
+    def publish(self, event):
+        self.published.append(event)
+
+
+class ApplicationContextTest(unittest.TestCase):
+    def contextWith(self, stored=None, **environment):
+        self.store = InMemorySettingsStore(stored)
+        self.processManager = RecordingProcessManager()
+        self.notifier = RecordingNotifier()
+        return ApplicationContext(
+            processManager=self.processManager,
+            configManager=ConfigManager(environment=environment),
+            notifier=self.notifier,
+            settingsStore=self.store,
+        )
+
+    # ── Starting values ───────────────────────────────────────────────────────
+
+    def testStartsWithADefaultProfileSeededFromTheEnvironment(self):
+        context = self.contextWith(GAUGE_STYLE="retro", NEEDLE_THICKNESS="2")
+
+        self.assertEqual(["Default"], context.profileNames())
+        self.assertEqual("Default", context.activeProfile())
+        self.assertEqual("retro", context.gaugeStyle())
+        self.assertEqual(2.0, context.needleThickness())
+
+    def testSavedValuesWinOverTheEnvironment(self):
+        context = self.contextWith(
+            stored={"viewStyle": "gauge", "activeProfile": "Night", "profiles": {"Night": {"gaugeStyle": "jdm"}}},
+            GAUGE_STYLE="retro", VIEW_STYLE="bars",
+        )
+
+        self.assertEqual("gauge", context.viewStyle())
+        self.assertEqual("Night", context.activeProfile())
+        self.assertEqual("jdm", context.gaugeStyle())
+
+    def testAProfileSavedBeforeAFieldExistedGetsTheEnvironmentValueForIt(self):
+        context = self.contextWith(
+            stored={"profiles": {"Old": {"gaugeStyle": "jdm"}}}, GAUGE_FONT_FAMILY="Consolas",
+        )
+
+        self.assertEqual("jdm", context.gaugeStyle())
+        self.assertEqual("consolas", context.fontFamily())
+
+    def testASettingsFileFromBeforeProfilesBecomesTheDefaultProfile(self):
+        context = self.contextWith(stored={"gaugeStyle": "veglia", "needleStyle": "slim"})
+
+        self.assertEqual(["Default"], context.profileNames())
+        self.assertEqual("veglia", context.gaugeStyle())
+        self.assertEqual("slim", context.needleStyle())
+
+    def testFallsBackToTheFirstProfileWhenTheActiveOneDoesNotExist(self):
+        context = self.contextWith(stored={"activeProfile": "Gone", "profiles": {"Night": {}}})
+
+        self.assertEqual("Night", context.activeProfile())
+
+    # ── Profiles ──────────────────────────────────────────────────────────────
+
+    def testCreatingAProfileCopiesTheCurrentValuesAndMakesItActive(self):
+        context = self.contextWith()
+        context.setGaugeStyle("jdm")
+
+        context.createProfile("Night")
+
+        self.assertEqual(["Default", "Night"], context.profileNames())
+        self.assertEqual("Night", context.activeProfile())
+        self.assertEqual("jdm", context.gaugeStyle())
+
+    def testCreatingAProfileIgnoresBlankAndRepeatedNames(self):
+        context = self.contextWith()
+
+        context.createProfile("   ")
+        context.createProfile("Default")
+
+        self.assertEqual(["Default"], context.profileNames())
+
+    def testChangesStayInTheProfileTheyWereMadeIn(self):
+        context = self.contextWith()
+        context.createProfile("Night")
+        context.setGaugeStyle("jdm")
+
+        context.setActiveProfile("Default")
+
+        self.assertEqual("classic", context.gaugeStyle())
+
+    def testRenamingKeepsTheProfilePositionAndActiveSelection(self):
+        context = self.contextWith(stored={"activeProfile": "B", "profiles": {"A": {}, "B": {}, "C": {}}})
+
+        context.renameProfile("B", "Beta")
+
+        self.assertEqual(["A", "Beta", "C"], context.profileNames())
+        self.assertEqual("Beta", context.activeProfile())
+
+    def testRenamingToAnExistingNameChangesNothing(self):
+        context = self.contextWith(stored={"profiles": {"A": {}, "B": {}}})
+
+        context.renameProfile("A", "B")
+
+        self.assertEqual(["A", "B"], context.profileNames())
+
+    def testTheLastProfileCannotBeDeleted(self):
+        context = self.contextWith()
+
+        context.deleteProfile("Default")
+
+        self.assertEqual(["Default"], context.profileNames())
+
+    def testDeletingTheActiveProfileActivatesTheFirstOne(self):
+        context = self.contextWith(stored={"activeProfile": "B", "profiles": {"A": {"gaugeStyle": "retro"}, "B": {}}})
+
+        context.deleteProfile("B")
+
+        self.assertEqual("A", context.activeProfile())
+        self.assertEqual("retro", context.gaugeStyle())
+
+    def testNeedleThicknessIsClamped(self):
+        context = self.contextWith()
+
+        context.setNeedleThickness(99)
+
+        self.assertEqual(NEEDLE_THICKNESS_MAX, context.needleThickness())
+
+    # ── Edit session ──────────────────────────────────────────────────────────
+
+    def testEditsOutsideASessionAreWrittenRightAway(self):
+        context = self.contextWith()
+
+        context.setGaugeStyle("jdm")
+
+        self.assertEqual("jdm", self.store.stored["profiles"]["Default"]["gaugeStyle"])
+
+    def testNothingIsWrittenWhileASessionIsOpen(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        savesBefore = self.store.saveCount
+
+        context.setGaugeStyle("jdm")
+        context.createProfile("Night")
+
+        self.assertEqual(savesBefore, self.store.saveCount)
+        self.assertEqual("jdm", context.gaugeStyle())
+
+    def testCommittingASessionWritesTheChanges(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.commitEditSession()
+
+        self.assertEqual("jdm", self.store.stored["profiles"]["Default"]["gaugeStyle"])
+
+    def testCancellingASessionRestoresProfilesAndSelection(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+        context.createProfile("Night")
+        context.setViewStyle("gauge")
+
+        context.cancelEditSession()
+
+        self.assertEqual(["Default"], context.profileNames())
+        self.assertEqual("Default", context.activeProfile())
+        self.assertEqual("classic", context.gaugeStyle())
+        self.assertEqual("bars", context.viewStyle())
+
+    def testCancellingASessionWritesNothing(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        savesBefore = self.store.saveCount
+        context.setGaugeStyle("jdm")
+
+        context.cancelEditSession()
+
+        self.assertEqual(savesBefore, self.store.saveCount)
+
+    # ── Window geometry ───────────────────────────────────────────────────────
+
+    def testGeometryIsWrittenEvenWhileASessionIsOpenWithoutLeakingUncommittedEdits(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.setWindowGeometry("300x300+10+10")
+
+        self.assertEqual("300x300+10+10", self.store.stored["windowGeometry"])
+        self.assertNotIn("profiles", self.store.stored)
+
+    # ── Delegation ────────────────────────────────────────────────────────────
+
+    def testLoadsTheProcessesNamedInTheEnvironment(self):
+        context = self.contextWith(PROCESS_NAMES="abt,bell")
+
+        context.loadedProcesses()
+
+        self.assertEqual(["abt", "bell"], self.processManager.namesAsked)
+
+    def testPublishesEventsThroughTheNotifier(self):
+        context = self.contextWith()
+
+        context.publish("an event")
+
+        self.assertEqual(["an event"], self.notifier.published)
+
+    def testThresholdsComeFromTheEnvironmentAndNotFromTheProfile(self):
+        context = self.contextWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000")
+
+        self.assertEqual(8000, context.gdiWarnThreshold())
+        self.assertEqual(9000, context.gdiCriticalThreshold())
+
+
+if __name__ == "__main__":
+    unittest.main()

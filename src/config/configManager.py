@@ -6,23 +6,26 @@ NEEDLE_THICKNESS_MAX = 3.0
 
 
 class ConfigManager:
-    def __init__(self):
-        load_dotenv()
+    def __init__(self, environment=None):
+        if environment is None:
+            load_dotenv()
+            environment = os.environ
+        self._environment = environment
 
     # ── Generic env-parsing helpers ─────────────────────────────────────────────
 
     def _str(self, key: str, default: str) -> str:
-        return os.getenv(key, default).strip().lower()
+        return self._environment.get(key, default).strip().lower()
 
     def _int(self, key: str, default: int) -> int:
-        return int(os.getenv(key, str(default)))
+        return int(self._environment.get(key, str(default)))
 
     def _bool(self, key: str, default: bool) -> bool:
-        return os.getenv(key, str(default)).strip().lower() == "true"
+        return self._environment.get(key, str(default)).strip().lower() == "true"
 
     def _float(self, key: str, default: float, lo: float, hi: float) -> float:
         try:
-            value = float(os.getenv(key, str(default)).strip())
+            value = float(self._environment.get(key, str(default)).strip())
         except ValueError:
             value = default
         return max(lo, min(value, hi))
@@ -30,7 +33,7 @@ class ConfigManager:
     # ── Processes ─────────────────────────────────────────────────────────────
 
     def processNames(self) -> list[str]:
-        raw = os.getenv("PROCESS_NAMES", "abt")
+        raw = self._environment.get("PROCESS_NAMES", "abt")
         return [name.strip() for name in raw.split(",") if name.strip()]
 
     # ── Polling / thresholds ─────────────────────────────────────────────────

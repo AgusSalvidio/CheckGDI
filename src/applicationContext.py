@@ -3,9 +3,15 @@ import copy
 from src.core.processManager import ProcessManager
 from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
 from src.config.settingsStore import SettingsStore
-from src.notifications.notifier import Notifier
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
+
+
+def _defaultNotifier():
+    # Imported lazily: the Notifier module needs pywin32, which injected notifiers don't.
+    from src.notifications.notifier import Notifier
+    return Notifier()
+
 
 # Every one of these fields lives inside a profile and is swapped in/out when the user
 # switches profiles. `viewStyle` is intentionally excluded — it's global, not per-profile.
@@ -16,11 +22,11 @@ PROFILE_FIELDS = (
 
 
 class ApplicationContext:
-    def __init__(self):
-        self._processManager = ProcessManager()
-        self._configManager = ConfigManager()
-        self._notifier = Notifier()
-        self._settingsStore = SettingsStore()
+    def __init__(self, processManager=None, configManager=None, notifier=None, settingsStore=None):
+        self._processManager = processManager or ProcessManager()
+        self._configManager = configManager or ConfigManager()
+        self._notifier = notifier or _defaultNotifier()
+        self._settingsStore = settingsStore or SettingsStore()
         # Runtime-overridable display settings, seeded from .env for the "Default" profile, then
         # overridden by whatever profiles/selection were last persisted from the UI (if any)
         saved = self._settingsStore.load()

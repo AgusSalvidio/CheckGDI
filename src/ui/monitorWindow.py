@@ -254,9 +254,8 @@ class MonitorWindow(tk.Tk):
             self._demoPct = 0.0
             self._demoDirection = 1
 
-        fakeProcess = Process.composedOf(name="demo.exe", pid=0, exe="demo.exe", description="Vista previa (simulado)")
         count = int(self._context.gdiMax() * self._demoPct)
-        return [(fakeProcess, count)]
+        return [(Process.simulated(), count)]
 
     def _holdRevResults(self) -> list[tuple[Process, int]]:
         step = HOLD_STEP if self._holdRevPressed else -HOLD_DECAY_STEP
@@ -264,10 +263,8 @@ class MonitorWindow(tk.Tk):
         if not self._holdRevPressed and self._holdRevPct <= 0.0:
             self._holdRevActive = False
 
-        fakeProcess = Process.composedOf(name="demo.exe", pid=0, exe="demo.exe", description="Vista previa (simulado)")
         count = int(self._context.gdiMax() * self._holdRevPct)
-        return [(fakeProcess, count)]
+        return [(Process.simulated(), count)]
 
     def _fixedSimResults(self) -> list[tuple[Process, int]]:
-        fakeProcess = Process.composedOf(name="demo.exe", pid=0, exe="demo.exe", description="Vista previa (simulado)")
-        return [(fakeProcess, self._fixedSimValue)]
+        return [(Process.simulated(), self._fixedSimValue)]
