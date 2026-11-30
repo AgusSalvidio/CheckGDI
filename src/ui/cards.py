@@ -25,7 +25,7 @@ def _renderCardHeader(card: tk.Widget, process: Process) -> None:
 
 
 def renderBarCard(body: tk.Widget, process: Process, count: int, context) -> None:
-    color = gaugeWidget.colorForCount(count, context.gdiWarnThreshold(), context.gdiCriticalThreshold())
+    color = context.zones().colorFor(count)
     pct = min(count / context.gdiMax(), 1.0)
 
     card = tk.Frame(body, bg=BG_CARD, padx=10, pady=6)
@@ -102,7 +102,7 @@ def drawGauge(canvas: tk.Canvas, width: int, height: int, count: int, context) -
     gaugeWidget.draw(
         canvas, width, height,
         count, context.gdiMax(),
-        context.gdiWarnThreshold(), context.gdiCriticalThreshold(),
+        context.zones(),
         context.gaugeStyle(), context.needleStyle(),
         context.needleColor(), context.zoneMode(),
         context.accentColor(), context.numberColor(), context.dialColor(),

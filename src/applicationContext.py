@@ -5,6 +5,7 @@ from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
+from src.core.zones import Zones
 
 
 def _defaultNotifier():
@@ -34,18 +35,20 @@ class ApplicationContext:
         self._windowGeometry = saved.get("windowGeometry")
 
         defaultProfile = {field: getattr(self._configManager, field)() for field in PROFILE_FIELDS}
+        self._defaultZones = self._configManager.zones()
+        defaultProfile["zones"] = self._defaultZones.toDict()
 
         self._profiles: dict = saved.get("profiles") or {}
         if not self._profiles:
             # Migrate a pre-profiles flat settings file (last-selected values) into "Default"
             self._profiles["Default"] = {
-                field: saved.get(field, defaultProfile[field]) for field in PROFILE_FIELDS
+                field: saved.get(field, defaultProfile[field]) for field in (*PROFILE_FIELDS, "zones")
             }
         else:
             # Backfill any field added after a profile was saved (e.g. fontFamily) so older
             # settings files don't blow up on a missing key.
             for profileValues in self._profiles.values():
-                for field in PROFILE_FIELDS:
+                for field in (*PROFILE_FIELDS, "zones"):
                     profileValues.setdefault(field, defaultProfile[field])
 
         self._activeProfile = saved.get("activeProfile", next(iter(self._profiles)))
@@ -63,9 +66,11 @@ class ApplicationContext:
     def _applyProfileValues(self, values: dict) -> None:
         self._values = {field: values[field] for field in PROFILE_FIELDS}
         self._values["needleThickness"] = float(self._values["needleThickness"])
+        # Saved zones may be partial: whatever is missing comes from the environment.
+        self._zones = Zones.fromDict(values["zones"], self._defaultZones)
 
     def _currentProfileValues(self) -> dict:
-        return dict(self._values)
+        return {**self._values, "zones": self._zones.toDict()}
 
     def _field(self, name: str):
         return self._values[name]
@@ -127,6 +132,7 @@ class ApplicationContext:
 
     # ── Thresholds ────────────────────────────────────────────────────────────
 
+    # Notifications read these straight from the environment; the visual zones live in the profile.
     def gdiWarnThreshold(self) -> int:
         return self._configManager.gdiWarnThreshold()
 
@@ -233,6 +239,13 @@ class ApplicationContext:
     def setNeedleThickness(self, needleThickness: float) -> None:
         clamped = max(NEEDLE_THICKNESS_MIN, min(float(needleThickness), NEEDLE_THICKNESS_MAX))
         self._setField("needleThickness", clamped)
+
+    def zones(self) -> Zones:
+        return self._zones
+
+    def setZones(self, zones: Zones) -> None:
+        self._zones = zones
+        self._persistSettings()
 
     # ── Profiles ──────────────────────────────────────────────────────────────
 

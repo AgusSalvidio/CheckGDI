@@ -5,8 +5,6 @@ FG_HEADER    = "#cdd6f4"
 FG_MUTED     = "#a6adc8"
 FG_EMPTY     = "#585b70"
 BAR_BG       = "#313244"
-COLOR_GREEN  = "#22c55e"
-COLOR_YELLOW = "#eab308"
 COLOR_RED    = "#dc2626"
 
 # Gauge (RPM-style) view — mimics a real automotive tachometer face
@@ -21,8 +19,6 @@ GAUGE_HUB_RING    = "#c9c9c9"
 GAUGE_NEEDLE      = "#d1352b"
 GAUGE_NEEDLE_TAIL = "#8a8a8a"
 GAUGE_NEEDLE_ACCENT = "#ff4136"
-GAUGE_REDZONE     = "#c0392b"
-GAUGE_YELLOWZONE  = "#e0a941"
 
 # "retro" gauge style — vintage cream-faced dial
 GAUGE_RETRO_FACE   = "#efe4c8"
