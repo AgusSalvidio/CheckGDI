@@ -50,7 +50,14 @@ def _renderCardHeader(card: tk.Widget, process: Process, colors: CardColors, dis
     ).pack(anchor="w")
 
 
-def renderBarCard(body: tk.Widget, process: Process, count: int, context) -> None:
+def _addDetachButton(parent: tk.Widget, colors: CardColors, onDetach) -> tk.Button:
+    return tk.Button(
+        parent, text="⧉", command=onDetach, bg=colors.card, fg=colors.muted, activebackground=colors.card,
+        activeforeground=colors.text, font=(colors.font, 9), relief="flat", bd=0, padx=4, pady=0, cursor="hand2",
+    )
+
+
+def renderBarCard(body: tk.Widget, process: Process, count: int, context, onDetach=None) -> None:
     colors = CardColors.of(context.design())
     color = context.zones().colorFor(count)
     pct = min(count / context.gdiMax(), 1.0)
@@ -67,6 +74,8 @@ def renderBarCard(body: tk.Widget, process: Process, count: int, context) -> Non
         bg=colors.card, fg=color,
         font=(colors.font, 16, "bold"), anchor="e",
     ).pack(side="right", anchor="center")
+    if onDetach is not None:
+        _addDetachButton(top, colors, onDetach).pack(side="right", anchor="n", padx=(0, 6))
 
     left = tk.Frame(top, bg=colors.card)
     left.pack(side="left", anchor="w", fill="x", expand=True)
@@ -101,7 +110,8 @@ def drawBar(canvas: tk.Canvas, fillPct: float, color: str, showPercentage: bool,
         canvas.create_text(cx, cy, text=label, fill=colors.percentage, font=(colors.font, 8, "bold"), anchor="center")
 
 
-def renderGaugeCard(body: tk.Widget, process: Process, count: int, context, compact: bool = False) -> None:
+def renderGaugeCard(body: tk.Widget, process: Process, count: int, context, compact: bool = False,
+                     onDetach=None) -> None:
     colors = CardColors.of(context.design())
     pad = 0 if compact else 10
     card = tk.Frame(body, bg=colors.card, padx=pad, pady=(0 if compact else 6))
@@ -109,6 +119,8 @@ def renderGaugeCard(body: tk.Widget, process: Process, count: int, context, comp
 
     if not compact:
         _renderCardHeader(card, process, colors, context.displayNameFor(process))
+        if onDetach is not None:
+            _addDetachButton(card, colors, onDetach).place(relx=1.0, rely=0.0, anchor="ne")
 
     gaugeArea = tk.Frame(card, bg=colors.card)
     gaugeArea.pack(fill="both", expand=True, pady=(0, 0) if compact else (8, 2))
