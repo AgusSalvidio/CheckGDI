@@ -25,23 +25,19 @@ GAUGE_TABS = ("perfiles", "diseno", "aguja", "zonas", "escala", "barras")
 
 
 class SettingsDialog:
-    def __init__(self, owner: tk.Tk, context, onChange: Callable[[], None],
-                 getDemoMode: Callable[[], bool], setDemoMode: Callable[[bool], None],
-                 startHoldRev: Callable[[], None], stopHoldRev: Callable[[], None],
-                 getFixedSim: Callable[[], tuple[bool, int]], setFixedSim: Callable[[bool, int], None]) -> None:
+    def __init__(self, owner: tk.Tk, context, onChange: Callable[[], None], previews=None) -> None:
+        """`previews` (the ResultSources of the main window) enables the "Pruebas" tab and the
+        application-wide ones (Vista, Perfiles); without it the dialog only edits a window's own design."""
         self._owner = owner
         self._context = context
         self._onChange = onChange
-        self._getDemoMode = getDemoMode
-        self._setDemoMode = setDemoMode
-        self._startHoldRev = startHoldRev
-        self._stopHoldRev = stopHoldRev
-        self._getFixedSim = getFixedSim
-        self._setFixedSim = setFixedSim
+        self._previews = previews
         self._window: tk.Toplevel | None = None
         self._navButtons: dict[str, tk.Button] = {}
         self._tabFrames: dict[str, tk.Frame] = {}
-        self._activeTab = "vista"
+        self._appScope = previews is not None
+        self._homeTab = "vista" if self._appScope else "tarjetas"
+        self._activeTab = "vista" if self._appScope else "diseno"
 
     def isOpen(self) -> bool:
         return self._window is not None and self._window.winfo_exists()
@@ -157,9 +153,10 @@ class SettingsDialog:
         def updateGaugeTabsState() -> None:
             state = "normal" if gaugeTabsEnabled() else "disabled"
             for key in GAUGE_TABS:
-                self._navButtons[key].configure(state=state)
+                if key in self._navButtons:
+                    self._navButtons[key].configure(state=state)
             if not gaugeTabsEnabled() and self._activeTab in GAUGE_TABS:
-                self._showTab("vista")
+                self._showTab(self._homeTab)
 
         def applyView() -> None:
             context.setViewStyle(viewVar.get())
@@ -179,12 +176,17 @@ class SettingsDialog:
             context.setZoneMode(zoneVar.get())
             self._onChange()
 
-        vistaFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(vistaFrame, "Vista")
-        addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
+        if self._appScope:
+            vistaFrame = tk.Frame(content, bg=BG_DARK)
+            self._sectionTitle(vistaFrame, "Vista")
+            addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
+            addCheckRow(
+                vistaFrame, "Recordar ventanas sueltas al abrir", self._context.rememberDetached,
+                self._context.setRememberDetached, lambda: None,
+            )
 
-        perfilesFrame = tk.Frame(content, bg=BG_DARK)
-        self._buildProfilesTab(perfilesFrame)
+            perfilesFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildProfilesTab(perfilesFrame)
 
         disenoFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(disenoFrame, "Diseño del tacómetro")
@@ -246,24 +248,25 @@ class SettingsDialog:
             self._colorRow(tarjetasFrame, title, field)
         self._fontRow(tarjetasFrame, "Fuente", "cardFontFamily")
 
-        pruebasFrame = tk.Frame(content, bg=BG_DARK)
-        self._buildTestsTab(pruebasFrame)
-
         self._tabFrames = {
-            "vista": vistaFrame, "perfiles": perfilesFrame, "diseno": disenoFrame,
-            "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame, "barras": barrasFrame,
-            "tarjetas": tarjetasFrame, "pruebas": pruebasFrame,
+            "diseno": disenoFrame, "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame,
+            "barras": barrasFrame, "tarjetas": tarjetasFrame,
         }
+        labels = {
+            "diseno": "Diseño", "aguja": "Aguja", "zonas": "Zonas", "escala": "Escala y textos",
+            "barras": "Barras y LEDs", "tarjetas": "Tarjetas",
+        }
+        if self._appScope:
+            pruebasFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildTestsTab(pruebasFrame)
+            self._tabFrames = {"vista": vistaFrame, "perfiles": perfilesFrame, **self._tabFrames, "pruebas": pruebasFrame}
+            labels = {"vista": "Vista", "perfiles": "Perfiles", **labels, "pruebas": "Pruebas"}
 
-        for key, label in (
-            ("vista", "Vista"), ("perfiles", "Perfiles"), ("diseno", "Diseño"),
-            ("aguja", "Aguja"), ("zonas", "Zonas"), ("escala", "Escala y textos"),
-            ("barras", "Barras y LEDs"), ("tarjetas", "Tarjetas"), ("pruebas", "Pruebas"),
-        ):
-            self._addNavButton(nav, key, label)
+        for key in self._tabFrames:
+            self._addNavButton(nav, key, labels[key])
 
         updateGaugeTabsState()
-        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else "vista")
+        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else self._homeTab)
 
         self._positionBesideOwner(popup)
 
@@ -459,12 +462,19 @@ class SettingsDialog:
         if len(context.profileNames()) <= 1:
             deleteBtn.configure(state="disabled")
 
+    def _pressHoldRev(self) -> None:
+        wasActive = self._previews.holdRevActive()
+        self._previews.startHoldRev()
+        if not wasActive:
+            self._onChange()
+
     def _buildTestsTab(self, parent: tk.Frame) -> None:
         self._sectionTitle(parent, "Pruebas")
-        demoVar = tk.BooleanVar(value=self._getDemoMode())
+        demoVar = tk.BooleanVar(value=self._previews.demoActive())
 
         def applyDemo() -> None:
-            self._setDemoMode(demoVar.get())
+            self._previews.setDemo(demoVar.get())
+            self._onChange()
 
         tk.Checkbutton(
             parent, text="Simular valores (barrido automático)", variable=demoVar, command=applyDemo,
@@ -479,15 +489,16 @@ class SettingsDialog:
             relief="flat", padx=8, pady=6,
         )
         holdBtn.pack(fill="x", padx=14, pady=(10, 6))
-        holdBtn.bind("<ButtonPress-1>", lambda e: self._startHoldRev())
-        holdBtn.bind("<ButtonRelease-1>", lambda e: self._stopHoldRev())
+        holdBtn.bind("<ButtonPress-1>", lambda e: self._pressHoldRev())
+        holdBtn.bind("<ButtonRelease-1>", lambda e: self._previews.stopHoldRev())
 
-        fixedActive, fixedValue = self._getFixedSim()
+        fixedActive, fixedValue = self._previews.fixed()
         fixedActiveVar = tk.BooleanVar(value=fixedActive)
         fixedValueVar = tk.IntVar(value=fixedValue)
 
         def applyFixed(_=None) -> None:
-            self._setFixedSim(fixedActiveVar.get(), fixedValueVar.get())
+            self._previews.setFixed(fixedActiveVar.get(), fixedValueVar.get())
+            self._onChange()
 
         tk.Checkbutton(
             parent, text="Fijar en un valor", variable=fixedActiveVar, command=applyFixed,

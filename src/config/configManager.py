@@ -1,11 +1,8 @@
 import os
 from dotenv import load_dotenv
 
-from src.core.gaugeDesign import GaugeDesign, clampedMajorSteps
+from src.core.gaugeDesign import GaugeDesign, clampedMajorSteps, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
 from src.core.zones import Zones
-
-NEEDLE_THICKNESS_MIN = 0.5
-NEEDLE_THICKNESS_MAX = 3.0
 
 SWITCH_KEYS = {
     "showTicks": "GAUGE_SHOW_TICKS",

@@ -3,6 +3,7 @@ import unittest
 
 from src.applicationContext import ApplicationContext
 from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MAX
+from src.core.process import Process
 from src.core.zones import Zones
 
 
@@ -24,10 +25,11 @@ class InMemorySettingsStore:
 class RecordingProcessManager:
     def __init__(self):
         self.namesAsked = None
+        self.running = []
 
     def processesNamed(self, names):
         self.namesAsked = names
-        return []
+        return list(self.running)
 
     def gdiCountFor(self, process):
         return 42
@@ -223,6 +225,259 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual("300x300+10+10", self.store.stored["windowGeometry"])
         self.assertNotIn("profiles", self.store.stored)
+
+    # ── Process names ─────────────────────────────────────────────────────────
+
+    def testARenamedProcessIsShownWithItsName(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10, description="ABT Client")
+
+        self.assertEqual("ABT Client", context.displayNameFor(abt))
+        self.assertIsNone(context.nameOf(abt))
+        context.renameProcess(abt, "Caja 1")
+
+        self.assertEqual("Caja 1", context.displayNameFor(abt))
+        self.assertEqual("Caja 1", context.nameOf(abt))
+
+    def testTheLastNameOfEachExecutableIsSavedStraightToDisk(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
+
+        self.assertEqual({"abt.exe": "Caja 1"}, self.store.stored["processLabels"])
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testSavingTheProfilesKeepsTheSavedNames(self):
+        context = self.contextWith()
+        context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
+
+        context.setGaugeStyle("jdm")
+
+        self.assertEqual({"abt.exe": "Caja 1"}, self.store.stored["processLabels"])
+
+    def testASavedNameIsSuggestedToANewInstanceAfterARestart(self):
+        context = self.contextWith(stored={"processLabels": {"abt.exe": "Caja 1"}})
+        newInstance = Process.composedOf(name="abt.exe", pid=77)
+
+        self.assertEqual("Caja 1", context.suggestedNameFor(newInstance))
+        context.acceptSuggestedName(newInstance)
+
+        self.assertEqual("Caja 1", context.displayNameFor(newInstance))
+        self.assertIsNone(context.suggestedNameFor(newInstance))
+
+    def testASettingsFileWithoutNamesLoadsFine(self):
+        context = self.contextWith(stored={"viewStyle": "gauge"})
+
+        self.assertIsNone(context.suggestedNameFor(Process.composedOf(name="abt.exe", pid=1)))
+
+    # ── Detached windows ──────────────────────────────────────────────────────
+
+    def testADetachedProcessGetsItsOwnCopyOfTheCurrentDesign(self):
+        context = self.contextWith(GAUGE_STYLE="retro")
+        abt = Process.composedOf(name="abt.exe", pid=10)
+
+        context.detach(abt)
+
+        self.assertTrue(context.isDetached(abt))
+        self.assertEqual(context.design(), context.windowContextFor(abt).design())
+
+    def testChangingTheGroupOrTheWindowDesignDoesNotAffectTheOther(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+
+        context.windowContextFor(abt).setGaugeStyle("jdm")
+        self.assertEqual("classic", context.gaugeStyle())
+        context.setGaugeStyle("retro")
+        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+
+    def testDetachingTwiceKeepsTheWindowAndItsDesign(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+        context.windowContextFor(abt).setGaugeStyle("jdm")
+
+        context.detach(abt)
+
+        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+
+    def testReattachingBringsTheProcessBackToTheGroup(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+
+        context.reattach(abt)
+
+        self.assertFalse(context.isDetached(abt))
+        self.assertIsNone(context.windowContextFor(abt))
+
+    def testOnlyTheDetachedProcessLeavesTheGroup(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+
+        context.detach(first)
+
+        self.assertTrue(context.isDetached(first))
+        self.assertFalse(context.isDetached(second))
+
+    def testAProcessThatIsNoLongerRunningIsNotDetachedAnyMore(self):
+        context = self.contextWith()
+        gone = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [gone]
+        context.loadedProcesses()
+        context.detach(gone)
+
+        self.processManager.running = []
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(gone))
+
+    def testDetachingIsNotSavedWithTheProfiles(self):
+        context = self.contextWith()
+
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        self.assertNotIn("profiles", self.store.stored)
+
+    # ── Remembering the detached windows ──────────────────────────────────────
+
+    def testDetachingAndReattachingKeepsTheRememberedCountPerExecutable(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+
+        context.detach(first)
+        context.detach(second)
+        self.assertEqual({"abt.exe": 2}, self.store.stored["detachedWindows"])
+        context.reattach(first)
+
+        self.assertEqual({"abt.exe": 1}, self.store.stored["detachedWindows"])
+        context.reattach(second)
+        self.assertEqual({}, self.store.stored["detachedWindows"])
+
+    def testTheRememberedWindowsAreNotPartOfTheEditSession(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testOnStartupTheRememberedNumberOfInstancesIsDetachedLowestPidFirst(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}})
+        low, high = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=20)
+        other = Process.composedOf(name="other.exe", pid=5)
+        self.processManager.running = [high, other, low]
+
+        context.loadedProcesses()
+
+        self.assertTrue(context.isDetached(low))
+        self.assertFalse(context.isDetached(high))
+        self.assertFalse(context.isDetached(other))
+
+    def testRestoringDoesNotRewriteTheMemory(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 2}})
+        self.processManager.running = [Process.composedOf(name="abt.exe", pid=10)]
+
+        context.loadedProcesses()
+
+        self.assertEqual(0, self.store.saveCount)
+        self.assertEqual({"abt.exe": 2}, self.store.stored["detachedWindows"])
+
+    def testRestoredWindowsStartFromTheCurrentDesign(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}}, GAUGE_STYLE="retro")
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+
+        context.loadedProcesses()
+
+        self.assertEqual("retro", context.windowContextFor(abt).gaugeStyle())
+
+    def testTheMemoryIsOnlyRestoredOnce(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}})
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+        context.loadedProcesses()
+        context.reattach(abt)
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(abt))
+
+    def testNothingIsRestoredWhenTheOptionIsOff(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}, "rememberDetached": False})
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.rememberDetached())
+        self.assertFalse(context.isDetached(abt))
+
+    def testTheOptionIsOnByDefaultAndSavedStraightToDisk(self):
+        context = self.contextWith()
+        self.assertTrue(context.rememberDetached())
+        context.beginEditSession()
+
+        context.setRememberDetached(False)
+
+        self.assertIs(False, self.store.stored["rememberDetached"])
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testSavingTheProfilesKeepsTheRememberedWindowsAndTheOption(self):
+        context = self.contextWith()
+        context.setRememberDetached(False)
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        context.setGaugeStyle("jdm")
+
+        self.assertEqual({"abt.exe": 1}, self.store.stored["detachedWindows"])
+        self.assertIs(False, self.store.stored["rememberDetached"])
+
+    def testBrokenSavedMemoryIsIgnored(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": "many", "": 1, "x.exe": -2, "y.exe": 0}})
+        self.processManager.running = [Process.composedOf(name="abt.exe", pid=10)]
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(Process.composedOf(name="abt.exe", pid=10)))
+
+    # ── Window title ──────────────────────────────────────────────────────────
+
+    def testTheTitleIsTheAppNameWhenNoProcessIsNamed(self):
+        context = self.contextWith()
+
+        self.assertEqual("GDI Monitor", context.windowTitleFor([]))
+        self.assertEqual("GDI Monitor", context.windowTitleFor([Process.composedOf(name="abt.exe", pid=10)]))
+
+    def testAWindowWithOneNamedProcessIsTitledWithItsName(self):
+        context = self.contextWith()
+        named = Process.composedOf(name="abt.exe", pid=10)
+        context.renameProcess(named, "Caja 1")
+
+        self.assertEqual("Caja 1", context.windowTitleFor([named]))
+
+    def testAWindowWithSeveralProcessesKeepsTheAppName(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+        context.renameProcess(first, "Caja 1")
+
+        self.assertEqual("GDI Monitor", context.windowTitleFor([first, second]))
+
+    def testTheNameOfAProcessThatIsNoLongerRunningIsForgotten(self):
+        context = self.contextWith()
+        gone = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [gone]
+        context.loadedProcesses()
+        context.renameProcess(gone, "Caja 1")
+
+        self.processManager.running = []
+        context.loadedProcesses()
+
+        self.assertEqual("abt.exe", context.displayNameFor(gone))
+        self.assertEqual("Caja 1", context.suggestedNameFor(gone))
 
     # ── Delegation ────────────────────────────────────────────────────────────
 

@@ -1,22 +1,21 @@
 import time
 import tkinter as tk
 
-from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER, FG_MUTED, FG_EMPTY
+from src.ui.palette import BG_DARK, FG_HEADER, FG_EMPTY
 from src.ui import cards
 from src.ui import gaugeWidget
 from src.ui.settingsDialog import SettingsDialog
+from src.ui.processWindow import ProcessWindow
+from src.ui.renameDialog import RenameDialog
+from src.ui.toolButtons import ToolButtons
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
+from src.core.resultSources import ResultSources
 
-DEMO_STEP = 0.02  # fraction of gdiMax the simulated needle advances per tick
-DEMO_INTERVAL_MS = 120
-HOLD_INTERVAL_MS = 60
 GEOMETRY_SAVE_DELAY_MS = 600
 BARS_VIEW_MINSIZE = (280, 100)
 GAUGE_VIEW_MINSIZE = (140, 140)  # square, so it doesn't fight the single-gauge square enforcement
 RECT_GAUGE_VIEW_MINSIZE = (280, 120)  # wide horizontal band styles (e.g. jdm), no aspect lock
-HOLD_STEP = 0.03  # fraction of gdiMax the held-rev simulation advances per tick while held
-HOLD_DECAY_STEP = 0.015  # fraction of gdiMax the held-rev simulation falls per tick after release
 
 
 class MonitorWindow(tk.Tk):
@@ -24,15 +23,13 @@ class MonitorWindow(tk.Tk):
         super().__init__()
         self._context = context
         self._checker = ProcessChecker.workingWith(context)
+        self._sources = ResultSources(
+            live=self._checker.checkAll,
+            pollIntervalMs=lambda: context.pollInterval() * 1000,
+            gdiMax=context.gdiMax,
+        )
         self._afterId: str | None = None
-        self._demoMode = False
-        self._demoPct = 0.0
-        self._demoDirection = 1
-        self._holdRevActive = False
-        self._holdRevPressed = False
-        self._holdRevPct = 0.0
-        self._fixedSimActive = False
-        self._fixedSimValue = 0
+        self._processWindows: dict[int, ProcessWindow] = {}
         self._geometrySaveAfterId: str | None = None
 
         self.title("GDI Monitor")
@@ -45,12 +42,9 @@ class MonitorWindow(tk.Tk):
         self._resizeGuard = False
         self._compactMode = False
 
-        self._settingsDialog = SettingsDialog(
-            self, self._context, onChange=self._refresh,
-            getDemoMode=lambda: self._demoMode, setDemoMode=self._setDemoMode,
-            startHoldRev=self._startHoldRev, stopHoldRev=self._stopHoldRev,
-            getFixedSim=lambda: (self._fixedSimActive, self._fixedSimValue), setFixedSim=self._setFixedSim,
-        )
+        self._settingsDialog = SettingsDialog(self, self._context, onChange=self._refresh, previews=self._sources)
+        self._groupProcesses: list[Process] = []
+        self._renameDialog = RenameDialog(self, self._context, lambda: self._groupProcesses, self._refresh)
 
         self._buildUI()
         savedGeometry = self._context.windowGeometry()
@@ -74,11 +68,7 @@ class MonitorWindow(tk.Tk):
             anchor="w", pady=8, padx=12,
         ).pack(side="left", fill="x", expand=True)
 
-        tk.Button(
-            self._header, text="⚙", command=self._settingsDialog.open,
-            bg=BG_DARK, fg=FG_MUTED, activebackground=BG_CARD, activeforeground=FG_HEADER,
-            font=("Consolas", 11), relief="flat", bd=0, padx=10, cursor="hand2",
-        ).pack(side="right", padx=(0, 8))
+        ToolButtons(self._header, self._settingsDialog.open, self._renameDialog.open).pack(side="right", padx=(0, 8))
 
         self._body = tk.Frame(self, bg=BG_DARK)
         self._body.pack(fill="both", expand=True, padx=10, pady=(0, 4))
@@ -92,10 +82,8 @@ class MonitorWindow(tk.Tk):
         self._footer.pack(fill="x")
 
         # Floating gear used instead of the header in compact mode, so it costs no layout space.
-        self._overlayGear = tk.Button(
-            self, text="⚙", command=self._settingsDialog.open,
-            bg=BG_DARK, fg=FG_MUTED, activebackground=BG_CARD, activeforeground=FG_HEADER,
-            font=("Consolas", 9), relief="flat", bd=0, padx=4, pady=1, cursor="hand2",
+        self._overlayTools = ToolButtons(
+            self, self._settingsDialog.open, self._renameDialog.open, fontSize=9, padx=4, pady=1,
         )
 
     def _setCompactMode(self, compact: bool) -> None:
@@ -108,36 +96,13 @@ class MonitorWindow(tk.Tk):
             self._header.pack_forget()
             self._footer.pack_forget()
             self._body.pack_configure(padx=1, pady=1)
-            self._overlayGear.place(relx=1.0, rely=0.0, x=-2, y=2, anchor="ne")
-            self._overlayGear.lift()
+            self._overlayTools.place(relx=1.0, rely=0.0, x=-2, y=2, anchor="ne")
+            self._overlayTools.lift()
         else:
-            self._overlayGear.place_forget()
+            self._overlayTools.place_forget()
             self._body.pack_configure(padx=10, pady=(0, 4))
             self._header.pack(fill="x")
             self._footer.pack(fill="x")
-
-    def _setDemoMode(self, enabled: bool) -> None:
-        self._demoMode = enabled
-        self._demoPct = 0.0
-        self._demoDirection = 1
-        self._refresh()
-
-    def _startHoldRev(self) -> None:
-        """Simulates holding the throttle down: RPM climbs while pressed and, once
-        released, keeps ticking on its own until it decays back down to zero."""
-        self._holdRevPressed = True
-        if not self._holdRevActive:
-            self._holdRevActive = True
-            self._holdRevPct = 0.0
-            self._refresh()
-
-    def _stopHoldRev(self) -> None:
-        self._holdRevPressed = False
-
-    def _setFixedSim(self, active: bool, value: int) -> None:
-        self._fixedSimActive = active
-        self._fixedSimValue = value
-        self._refresh()
 
     def _renderProcess(self, process: Process, count: int, compact: bool) -> None:
         if self._context.viewStyle() == "gauge":
@@ -145,10 +110,12 @@ class MonitorWindow(tk.Tk):
                 self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
             else:
                 self.minsize(*GAUGE_VIEW_MINSIZE)
-            cards.renderGaugeCard(self._body, process, count, self._context, compact=compact)
+            cards.renderGaugeCard(
+                self._body, process, count, self._context, compact=compact, onDetach=lambda: self._detach(process),
+            )
         else:
             self.minsize(*BARS_VIEW_MINSIZE)
-            cards.renderBarCard(self._body, process, count, self._context)
+            cards.renderBarCard(self._body, process, count, self._context, onDetach=lambda: self._detach(process))
 
     def _applyAspectLock(self, singleGauge: bool) -> None:
         """Keeps the window square while a single round gauge is shown, so resizing it
@@ -196,6 +163,31 @@ class MonitorWindow(tk.Tk):
         self._saveGeometry()
         self.destroy()
 
+    # ── Detached process windows ──────────────────────────────────────────────
+
+    def _detach(self, process: Process) -> None:
+        self._context.detach(process)
+        self._refresh()
+
+    def _reattach(self, process: Process) -> None:
+        self._context.reattach(process)
+        self._refresh()
+
+    def _syncProcessWindows(self, readings: list[tuple[Process, int]]) -> None:
+        """Opens a window for each detached process, updates the ones that stay and closes the rest."""
+        counts = {process.pid: (process, count) for process, count in readings}
+        for pid in [pid for pid in self._processWindows if pid not in counts or not self._context.isDetached(counts[pid][0])]:
+            self._processWindows.pop(pid).destroy()
+        for process, count in readings:
+            windowContext = self._context.windowContextFor(process)
+            if windowContext is None:
+                continue
+            if process.pid not in self._processWindows:
+                self._processWindows[process.pid] = ProcessWindow(
+                    self, windowContext, process, self._reattach, self._refresh,
+                )
+            self._processWindows[process.pid].show(process, count)
+
     # ── Refresh loop ──────────────────────────────────────────────────────────
 
     def _refresh(self) -> None:
@@ -206,15 +198,12 @@ class MonitorWindow(tk.Tk):
         for widget in self._body.winfo_children():
             widget.destroy()
 
-        if self._holdRevActive:
-            results = self._holdRevResults()
-        elif self._fixedSimActive:
-            results = self._fixedSimResults()
-        elif self._demoMode:
-            results = self._demoResults()
-        else:
-            results = self._checker.checkAll()
+        reading = self._sources.read()
+        self._syncProcessWindows(reading.results)
+        results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
+        self._groupProcesses = [process for process, _ in results]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
+        self.title(self._context.windowTitleFor([process for process, _ in results]))
         squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)
@@ -222,7 +211,7 @@ class MonitorWindow(tk.Tk):
         if not results:
             tk.Label(
                 self._body,
-                text="No process found",
+                text="Todos los procesos están en ventanas propias" if reading.results else "No process found",
                 bg=BG_DARK, fg=FG_EMPTY,
                 font=("Consolas", 10), pady=12,
             ).pack()
@@ -230,41 +219,11 @@ class MonitorWindow(tk.Tk):
             for process, count in results:
                 self._renderProcess(process, count, singleGauge)
 
-        if self._holdRevActive:
-            self._footer.config(text="modo de prueba · mantené presionado para acelerar")
-            self._afterId = self.after(HOLD_INTERVAL_MS, self._refresh)
-        elif self._fixedSimActive:
-            self._footer.config(text="modo de prueba · valor fijo simulado")
-            self._afterId = None
-        elif self._demoMode:
-            self._footer.config(text="modo de prueba · valores simulados")
-            self._afterId = self.after(DEMO_INTERVAL_MS, self._refresh)
+        if reading.note is not None:
+            self._footer.config(text=reading.note)
         else:
             self._footer.config(
                 text=f"updated {time.strftime('%H:%M:%S')}  ·  every {self._context.pollInterval()}s"
             )
-            self._afterId = self.after(self._context.pollInterval() * 1000, self._refresh)
-
-    def _demoResults(self) -> list[tuple[Process, int]]:
-        self._demoPct += DEMO_STEP * self._demoDirection
-        if self._demoPct >= 1.0:
-            self._demoPct = 1.0
-            self._demoDirection = -1
-        elif self._demoPct <= 0.0:
-            self._demoPct = 0.0
-            self._demoDirection = 1
-
-        count = int(self._context.gdiMax() * self._demoPct)
-        return [(Process.simulated(), count)]
-
-    def _holdRevResults(self) -> list[tuple[Process, int]]:
-        step = HOLD_STEP if self._holdRevPressed else -HOLD_DECAY_STEP
-        self._holdRevPct = max(0.0, min(1.0, self._holdRevPct + step))
-        if not self._holdRevPressed and self._holdRevPct <= 0.0:
-            self._holdRevActive = False
-
-        count = int(self._context.gdiMax() * self._holdRevPct)
-        return [(Process.simulated(), count)]
-
-    def _fixedSimResults(self) -> list[tuple[Process, int]]:
-        return [(Process.simulated(), self._fixedSimValue)]
+        if reading.intervalMs is not None:
+            self._afterId = self.after(reading.intervalMs, self._refresh)

@@ -1,12 +1,17 @@
 import copy
 
 from src.core.processManager import ProcessManager
-from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
+from src.config.configManager import ConfigManager
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
+from src.core.processLabels import ProcessLabels
+from src.core.designAccess import DesignAccess
 from src.core.gaugeDesign import GaugeDesign
+from src.core.windowContext import WindowContext
 from src.core.zones import Zones
+
+APP_TITLE = "GDI Monitor"
 
 
 def _defaultNotifier():
@@ -15,7 +20,7 @@ def _defaultNotifier():
     return Notifier()
 
 
-class ApplicationContext:
+class ApplicationContext(DesignAccess):
     def __init__(self, processManager=None, configManager=None, notifier=None, settingsStore=None):
         self._processManager = processManager or ProcessManager()
         self._configManager = configManager or ConfigManager()
@@ -26,6 +31,12 @@ class ApplicationContext:
         saved = self._settingsStore.load()
         self._viewStyle = saved.get("viewStyle", self._configManager.viewStyle())
         self._windowGeometry = saved.get("windowGeometry")
+        self._processLabels = ProcessLabels.fromDict(saved.get("processLabels"))
+        self._windowContexts: dict[int, WindowContext] = {}
+        self._detachedProcesses: dict[int, Process] = {}
+        self._rememberDetached = saved.get("rememberDetached", True) is not False
+        self._detachedMemory = self._validCounts(saved.get("detachedWindows"))
+        self._memoryRestored = False
 
         # A profile is a saved design. Filling it from the environment design backfills anything
         # added after the profile was saved, so older settings files keep loading.
@@ -55,12 +66,6 @@ class ApplicationContext:
     def _currentProfileValues(self) -> dict:
         return self._design.toDict()
 
-    def _field(self, name: str):
-        return getattr(self._design, name)
-
-    def _setField(self, name: str, value) -> None:
-        self.setDesign(self._design.replacing(**{name: value}))
-
     def design(self) -> GaugeDesign:
         return self._design
 
@@ -76,6 +81,9 @@ class ApplicationContext:
             "viewStyle": self._viewStyle,
             "activeProfile": self._activeProfile,
             "profiles": self._profiles,
+            "processLabels": self._processLabels.toDict(),
+            "detachedWindows": self._detachedMemory,
+            "rememberDetached": self._rememberDetached,
         })
 
     # ── Edit session (save/cancel workflow for the settings dialog) ─────────────
@@ -114,10 +122,103 @@ class ApplicationContext:
     # ── Processes ─────────────────────────────────────────────────────────────
 
     def loadedProcesses(self) -> list[Process]:
-        return self._processManager.processesNamed(self._configManager.processNames())
+        processes = self._processManager.processesNamed(self._configManager.processNames())
+        self._processLabels.keepOnly(processes)
+        alivePids = {process.pid for process in processes}
+        self._windowContexts = {pid: window for pid, window in self._windowContexts.items() if pid in alivePids}
+        self._detachedProcesses = {pid: p for pid, p in self._detachedProcesses.items() if pid in alivePids}
+        if not self._memoryRestored:
+            self._memoryRestored = True
+            if self._rememberDetached:
+                self._restoreDetached(processes)
+        return processes
 
     def gdiCountFor(self, process: Process) -> int | None:
         return self._processManager.gdiCountFor(process)
+
+    # ── Detached windows ──────────────────────────────────────────────────────
+
+    def detach(self, process: Process) -> None:
+        """Takes a process out of the group into a window of its own, with a copy of the current design."""
+        if not self.isDetached(process):
+            self._attachWindow(process)
+            self._rememberDetachedWindows()
+
+    def reattach(self, process: Process) -> None:
+        if self.isDetached(process):
+            del self._windowContexts[process.pid]
+            del self._detachedProcesses[process.pid]
+            self._rememberDetachedWindows()
+
+    def _attachWindow(self, process: Process) -> None:
+        self._windowContexts[process.pid] = WindowContext(self, self._design)
+        self._detachedProcesses[process.pid] = process
+
+    def _restoreDetached(self, running: list[Process]) -> None:
+        """PIDs change between runs, so what was remembered is how many instances of each executable
+        had a window of its own: the same number of those running now (lowest PID first) get one."""
+        for executable, count in self._detachedMemory.items():
+            candidates = sorted((p for p in running if p.name == executable), key=lambda p: p.pid)
+            for process in candidates[:count]:
+                self._attachWindow(process)
+
+    def _rememberDetachedWindows(self) -> None:
+        counts: dict[str, int] = {}
+        for process in self._detachedProcesses.values():
+            counts[process.name] = counts.get(process.name, 0) + 1
+        self._detachedMemory = counts
+        self._saveStraightToDisk("detachedWindows", counts)
+
+    @staticmethod
+    def _validCounts(saved) -> dict[str, int]:
+        if not isinstance(saved, dict):
+            return {}
+        return {
+            name: count for name, count in saved.items()
+            if name and isinstance(name, str) and isinstance(count, int) and not isinstance(count, bool) and count > 0
+        }
+
+    def rememberDetached(self) -> bool:
+        return self._rememberDetached
+
+    def setRememberDetached(self, remember: bool) -> None:
+        self._rememberDetached = remember
+        self._saveStraightToDisk("rememberDetached", remember)
+
+    def isDetached(self, process: Process) -> bool:
+        return process.pid in self._windowContexts
+
+    def windowContextFor(self, process: Process) -> WindowContext | None:
+        return self._windowContexts.get(process.pid)
+
+    # ── Process names ─────────────────────────────────────────────────────────
+
+    def displayNameFor(self, process: Process) -> str:
+        return self._processLabels.displayNameFor(process)
+
+    def nameOf(self, process: Process) -> str | None:
+        return self._processLabels.nameFor(process)
+
+    def windowTitleFor(self, processes: list[Process]) -> str:
+        """A window showing exactly one named process is titled with that name (it shows in the taskbar
+        and Alt-Tab); any other window keeps the app name."""
+        if len(processes) == 1:
+            return self._processLabels.nameFor(processes[0]) or APP_TITLE
+        return APP_TITLE
+
+    def renameProcess(self, process: Process, name: str) -> None:
+        self._processLabels.rename(process, name)
+        self._saveLabels()
+
+    def suggestedNameFor(self, process: Process) -> str | None:
+        return self._processLabels.suggestionFor(process)
+
+    def acceptSuggestedName(self, process: Process) -> None:
+        self._processLabels.acceptSuggestion(process)
+        self._saveLabels()
+
+    def _saveLabels(self) -> None:
+        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
 
     # ── Thresholds ────────────────────────────────────────────────────────────
 
@@ -166,78 +267,20 @@ class ApplicationContext:
         return self._windowGeometry
 
     def setWindowGeometry(self, geometry: str) -> None:
+        self._windowGeometry = geometry
+        self._saveStraightToDisk("windowGeometry", geometry)
+
+    def _saveStraightToDisk(self, key: str, value) -> None:
         """Persisted independently of the edit session/profiles, always straight to disk,
         merged on top of whatever is currently saved there (not the in-memory state) so an
-        in-progress, uncommitted settings edit never leaks to disk via a window resize."""
-        self._windowGeometry = geometry
+        in-progress, uncommitted settings edit never leaks to disk."""
         onDisk = self._settingsStore.load()
-        onDisk["windowGeometry"] = geometry
+        onDisk[key] = value
         self._settingsStore.save(onDisk)
-
-    def gaugeStyle(self) -> str:
-        return self._field("gaugeStyle")
-
-    def setGaugeStyle(self, gaugeStyle: str) -> None:
-        self._setField("gaugeStyle", gaugeStyle)
-
-    def needleStyle(self) -> str:
-        return self._field("needleStyle")
-
-    def setNeedleStyle(self, needleStyle: str) -> None:
-        self._setField("needleStyle", needleStyle)
-
-    def needleColor(self) -> str:
-        return self._field("needleColor")
-
-    def setNeedleColor(self, needleColor: str) -> None:
-        self._setField("needleColor", needleColor)
-
-    def zoneMode(self) -> str:
-        return self._field("zoneMode")
-
-    def setZoneMode(self, zoneMode: str) -> None:
-        self._setField("zoneMode", zoneMode)
-
-    def accentColor(self) -> str:
-        return self._field("accentColor")
-
-    def setAccentColor(self, accentColor: str) -> None:
-        self._setField("accentColor", accentColor)
-
-    def numberColor(self) -> str:
-        return self._field("numberColor")
-
-    def setNumberColor(self, numberColor: str) -> None:
-        self._setField("numberColor", numberColor)
-
-    def dialColor(self) -> str:
-        return self._field("dialColor")
-
-    def setDialColor(self, dialColor: str) -> None:
-        self._setField("dialColor", dialColor)
-
-    def fontFamily(self) -> str:
-        return self._field("fontFamily")
-
-    def setFontFamily(self, fontFamily: str) -> None:
-        self._setField("fontFamily", fontFamily)
-
-    def needleThickness(self) -> float:
-        return self._field("needleThickness")
-
-    def setNeedleThickness(self, needleThickness: float) -> None:
-        clamped = max(NEEDLE_THICKNESS_MIN, min(float(needleThickness), NEEDLE_THICKNESS_MAX))
-        self._setField("needleThickness", clamped)
-
-    def zones(self) -> Zones:
-        return self._design.zones
 
     def defaultZones(self) -> Zones:
         """The zones a profile starts from: the environment's, whatever the profile changed since."""
         return self._defaultDesign.zones
-
-    def setZones(self, zones: Zones) -> None:
-        self._setField("zones", zones)
 
     # ── Profiles ──────────────────────────────────────────────────────────────
 

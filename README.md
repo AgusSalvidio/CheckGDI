@@ -121,6 +121,14 @@ A resizable, always-on-top window opens showing a card per process instance:
 - **Progress bar** — proportional to `GDI_MAX`, with optional percentage label
 - **Footer** — timestamp of the last refresh and the configured interval
 
+### Process names and separate windows
+
+- **Names** — the ✎ button next to the ⚙ gear gives each process a free name, shown in its card and as the window title (taskbar and Alt-Tab). A name belongs to that process while it runs; when a new instance of the same executable shows up, the last name used for it is offered with one click.
+- **Separate windows** — the ⧉ button on a card takes that process out of the group into a window of its own. It starts with a copy of the current design, and from then on its own ⚙ edits only that window (design, needle, zones, scale and texts, bars and cards), without touching the group or other windows. Closing the window puts the process back in the group.
+- **Remembering** — the next time the app opens, the same number of instances of each executable get their own window again (lowest PID first). Turn it off with "Recordar ventanas sueltas al abrir" in the Vista tab.
+
+Names and the remembered windows are stored in `.gdi_monitor_settings.json` and are not part of a profile.
+
 ### View styles
 
 Set `VIEW_STYLE=gauge` to switch every card from the progress bar to an automotive tachometer. Pick the full dashboard design with `GAUGE_STYLE`:
