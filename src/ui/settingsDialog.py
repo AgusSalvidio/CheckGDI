@@ -25,23 +25,17 @@ GAUGE_TABS = ("perfiles", "diseno", "aguja", "zonas", "escala", "barras")
 
 
 class SettingsDialog:
-    def __init__(self, owner: tk.Tk, context, onChange: Callable[[], None],
-                 getDemoMode: Callable[[], bool], setDemoMode: Callable[[bool], None],
-                 startHoldRev: Callable[[], None], stopHoldRev: Callable[[], None],
-                 getFixedSim: Callable[[], tuple[bool, int]], setFixedSim: Callable[[bool, int], None]) -> None:
+    def __init__(self, owner: tk.Tk, context, onChange: Callable[[], None], previews=None) -> None:
+        """`previews` (the ResultSources of the main window) enables the "Pruebas" tab and the
+        application-wide ones (Vista, Perfiles); without it the dialog only edits a window's own design."""
         self._owner = owner
         self._context = context
         self._onChange = onChange
-        self._getDemoMode = getDemoMode
-        self._setDemoMode = setDemoMode
-        self._startHoldRev = startHoldRev
-        self._stopHoldRev = stopHoldRev
-        self._getFixedSim = getFixedSim
-        self._setFixedSim = setFixedSim
+        self._previews = previews
         self._window: tk.Toplevel | None = None
         self._navButtons: dict[str, tk.Button] = {}
         self._tabFrames: dict[str, tk.Frame] = {}
-        self._activeTab = "vista"
+        self._activeTab = "vista" if previews is not None else "diseno"
 
     def isOpen(self) -> bool:
         return self._window is not None and self._window.winfo_exists()
@@ -459,12 +453,19 @@ class SettingsDialog:
         if len(context.profileNames()) <= 1:
             deleteBtn.configure(state="disabled")
 
+    def _pressHoldRev(self) -> None:
+        wasActive = self._previews.holdRevActive()
+        self._previews.startHoldRev()
+        if not wasActive:
+            self._onChange()
+
     def _buildTestsTab(self, parent: tk.Frame) -> None:
         self._sectionTitle(parent, "Pruebas")
-        demoVar = tk.BooleanVar(value=self._getDemoMode())
+        demoVar = tk.BooleanVar(value=self._previews.demoActive())
 
         def applyDemo() -> None:
-            self._setDemoMode(demoVar.get())
+            self._previews.setDemo(demoVar.get())
+            self._onChange()
 
         tk.Checkbutton(
             parent, text="Simular valores (barrido automático)", variable=demoVar, command=applyDemo,
@@ -479,15 +480,16 @@ class SettingsDialog:
             relief="flat", padx=8, pady=6,
         )
         holdBtn.pack(fill="x", padx=14, pady=(10, 6))
-        holdBtn.bind("<ButtonPress-1>", lambda e: self._startHoldRev())
-        holdBtn.bind("<ButtonRelease-1>", lambda e: self._stopHoldRev())
+        holdBtn.bind("<ButtonPress-1>", lambda e: self._pressHoldRev())
+        holdBtn.bind("<ButtonRelease-1>", lambda e: self._previews.stopHoldRev())
 
-        fixedActive, fixedValue = self._getFixedSim()
+        fixedActive, fixedValue = self._previews.fixed()
         fixedActiveVar = tk.BooleanVar(value=fixedActive)
         fixedValueVar = tk.IntVar(value=fixedValue)
 
         def applyFixed(_=None) -> None:
-            self._setFixedSim(fixedActiveVar.get(), fixedValueVar.get())
+            self._previews.setFixed(fixedActiveVar.get(), fixedValueVar.get())
+            self._onChange()
 
         tk.Checkbutton(
             parent, text="Fijar en un valor", variable=fixedActiveVar, command=applyFixed,

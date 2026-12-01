@@ -40,12 +40,7 @@ class MonitorWindow(tk.Tk):
         self._resizeGuard = False
         self._compactMode = False
 
-        self._settingsDialog = SettingsDialog(
-            self, self._context, onChange=self._refresh,
-            getDemoMode=self._sources.demoActive, setDemoMode=self._setDemoMode,
-            startHoldRev=self._startHoldRev, stopHoldRev=self._sources.stopHoldRev,
-            getFixedSim=self._sources.fixed, setFixedSim=self._setFixedSim,
-        )
+        self._settingsDialog = SettingsDialog(self, self._context, onChange=self._refresh, previews=self._sources)
 
         self._buildUI()
         savedGeometry = self._context.windowGeometry()
@@ -110,20 +105,6 @@ class MonitorWindow(tk.Tk):
             self._body.pack_configure(padx=10, pady=(0, 4))
             self._header.pack(fill="x")
             self._footer.pack(fill="x")
-
-    def _setDemoMode(self, enabled: bool) -> None:
-        self._sources.setDemo(enabled)
-        self._refresh()
-
-    def _startHoldRev(self) -> None:
-        wasActive = self._sources.holdRevActive()
-        self._sources.startHoldRev()
-        if not wasActive:
-            self._refresh()
-
-    def _setFixedSim(self, active: bool, value: int) -> None:
-        self._sources.setFixed(active, value)
-        self._refresh()
 
     def _renderProcess(self, process: Process, count: int, compact: bool) -> None:
         if self._context.viewStyle() == "gauge":
