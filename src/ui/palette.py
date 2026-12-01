@@ -91,3 +91,14 @@ GAUGE_AMERICAN_TICK        = "#f0f0f2"
 GAUGE_AMERICAN_NUMBER      = "#f0f0f2"
 GAUGE_AMERICAN_NEEDLE      = "#fafafa"
 GAUGE_AMERICAN_HUB         = "#1d1d28"
+
+# "amber" gauge style — British roadster cluster: pale face, black numbers, black bezel and an orange
+# backlight glowing over the whole face
+GAUGE_AMBER_FACE        = "#e8e4da"
+GAUGE_AMBER_BEZEL_LIGHT = "#3a3a3a"
+GAUGE_AMBER_BEZEL_DARK  = "#0e0e0e"
+GAUGE_AMBER_TICK        = "#1a1a1a"
+GAUGE_AMBER_NUMBER      = "#141414"
+GAUGE_AMBER_NEEDLE      = "#ff7a12"
+GAUGE_AMBER_GLOW        = "#ff9a2e"
+GAUGE_AMBER_HUB         = "#2a2a2a"

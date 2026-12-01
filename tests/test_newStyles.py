@@ -5,6 +5,11 @@ from src.config.configManager import ConfigManager
 from src.ui import gaugeStyles, gaugeWidget
 
 
+def luminance(color):
+    red, green, blue = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
 def specOf(key):
     return gaugeWidget.ANALOG_GAUGE_SPECS[key]
 
@@ -20,7 +25,7 @@ def drawnTexts(key, count=4321, **changes):
 class CommonShapeTest(unittest.TestCase):
     """What every style copied from a reference photo must satisfy."""
 
-    STYLES = ("compact", "american")
+    STYLES = ("compact", "american", "amber")
 
     def testTheStyleIsListedAsAnAnalogDial(self):
         for key in self.STYLES:
@@ -36,6 +41,13 @@ class CommonShapeTest(unittest.TestCase):
                 self.assertAlmostEqual(270, (spec.angleStart + spec.angleSweep / 2) % 360, delta=1)
                 self.assertGreater(spec.angleSweep, 180)
                 self.assertLess(spec.angleSweep, 300)
+
+    def testTheNumbersAndTheNeedleStandOutFromTheFace(self):
+        for key in self.STYLES:
+            with self.subTest(style=key):
+                spec = specOf(key)
+                self.assertGreater(abs(luminance(spec.faceColor) - luminance(spec.numberColor)), 0.5)
+                self.assertGreater(abs(luminance(spec.faceColor) - luminance(spec.needleColor)), 0.25)
 
     def testTheFaceFitsInsideTheBezel(self):
         for key in self.STYLES:
@@ -81,6 +93,22 @@ class AmericanTest(unittest.TestCase):
         self.assertIn("RPM x 1000", drawnTexts("american"))
         self.assertLess(spec.labelYRatio, 0)
         self.assertGreater(spec.readoutYRatio, -spec.labelYRatio)
+
+
+class AmberTest(unittest.TestCase):
+    def testItIsALightFaceWithDarkNumbersAndAWarmGlowOverTheWholeFace(self):
+        spec = specOf("amber")
+
+        self.assertGreater(luminance(spec.faceColor), 0.6)
+        self.assertLess(luminance(spec.numberColor), 0.2)
+        self.assertIsNotNone(spec.glowColor)
+        self.assertGreaterEqual(spec.glowRadiusRatio, 0.9)
+        self.assertIsNone(spec.zoneSector)
+        self.assertIsNone(spec.faceCut)
+
+    def testItIsLabelledLikeTheReferenceUnderTheHub(self):
+        self.assertIn("x1000\nRPM", drawnTexts("amber"))
+        self.assertLess(specOf("amber").labelYRatio, 0)
 
 
 if __name__ == "__main__":
