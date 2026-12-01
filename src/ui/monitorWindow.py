@@ -183,7 +183,9 @@ class MonitorWindow(tk.Tk):
             if windowContext is None:
                 continue
             if process.pid not in self._processWindows:
-                self._processWindows[process.pid] = ProcessWindow(self, windowContext, process, self._reattach)
+                self._processWindows[process.pid] = ProcessWindow(
+                    self, windowContext, process, self._reattach, self._refresh,
+                )
             self._processWindows[process.pid].show(process, count)
 
     # ── Refresh loop ──────────────────────────────────────────────────────────
