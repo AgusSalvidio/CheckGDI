@@ -12,17 +12,17 @@ class GaugeStyle:
 
 
 GAUGE_STYLES = (
-    GaugeStyle("classic", "Clásico", "analog"),
+    GaugeStyle("classic", "Classic", "analog"),
     GaugeStyle("retro", "Retro", "analog"),
     GaugeStyle("veglia", "Veglia", "analog"),
-    GaugeStyle("ferrari", "Italiano", "analog"),
-    GaugeStyle("aston", "Británico", "analog"),
-    GaugeStyle("compact", "Compacto", "analog"),
-    GaugeStyle("american", "Americano", "analog"),
-    GaugeStyle("amber", "Ámbar", "analog"),
-    GaugeStyle("german", "Alemán", "analog"),
+    GaugeStyle("ferrari", "Italian", "analog"),
+    GaugeStyle("aston", "British", "analog"),
+    GaugeStyle("compact", "Compact", "analog"),
+    GaugeStyle("american", "American", "analog"),
+    GaugeStyle("amber", "Amber", "analog"),
+    GaugeStyle("german", "German", "analog"),
     GaugeStyle("jdm", "JDM", "bar"),
-    GaugeStyle("telemetry", "Telemetría", "bar"),
+    GaugeStyle("telemetry", "Telemetry", "bar"),
     GaugeStyle("digital", "Digital", "ring"),
 )
 
