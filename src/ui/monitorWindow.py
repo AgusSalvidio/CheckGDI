@@ -5,6 +5,7 @@ from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER, FG_MUTED, FG_EMPTY
 from src.ui import cards
 from src.ui import gaugeWidget
 from src.ui.settingsDialog import SettingsDialog
+from src.ui.processWindow import ProcessWindow
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
 from src.core.resultSources import ResultSources
@@ -26,6 +27,7 @@ class MonitorWindow(tk.Tk):
             gdiMax=context.gdiMax,
         )
         self._afterId: str | None = None
+        self._processWindows: dict[int, ProcessWindow] = {}
         self._geometrySaveAfterId: str | None = None
 
         self.title("GDI Monitor")
@@ -129,10 +131,12 @@ class MonitorWindow(tk.Tk):
                 self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
             else:
                 self.minsize(*GAUGE_VIEW_MINSIZE)
-            cards.renderGaugeCard(self._body, process, count, self._context, compact=compact)
+            cards.renderGaugeCard(
+                self._body, process, count, self._context, compact=compact, onDetach=lambda: self._detach(process),
+            )
         else:
             self.minsize(*BARS_VIEW_MINSIZE)
-            cards.renderBarCard(self._body, process, count, self._context)
+            cards.renderBarCard(self._body, process, count, self._context, onDetach=lambda: self._detach(process))
 
     def _applyAspectLock(self, singleGauge: bool) -> None:
         """Keeps the window square while a single round gauge is shown, so resizing it
@@ -180,6 +184,29 @@ class MonitorWindow(tk.Tk):
         self._saveGeometry()
         self.destroy()
 
+    # ── Detached process windows ──────────────────────────────────────────────
+
+    def _detach(self, process: Process) -> None:
+        self._context.detach(process)
+        self._refresh()
+
+    def _reattach(self, process: Process) -> None:
+        self._context.reattach(process)
+        self._refresh()
+
+    def _syncProcessWindows(self, readings: list[tuple[Process, int]]) -> None:
+        """Opens a window for each detached process, updates the ones that stay and closes the rest."""
+        counts = {process.pid: (process, count) for process, count in readings}
+        for pid in [pid for pid in self._processWindows if pid not in counts or not self._context.isDetached(counts[pid][0])]:
+            self._processWindows.pop(pid).destroy()
+        for process, count in readings:
+            windowContext = self._context.windowContextFor(process)
+            if windowContext is None:
+                continue
+            if process.pid not in self._processWindows:
+                self._processWindows[process.pid] = ProcessWindow(self, windowContext, process, self._reattach)
+            self._processWindows[process.pid].show(process, count)
+
     # ── Refresh loop ──────────────────────────────────────────────────────────
 
     def _refresh(self) -> None:
@@ -191,7 +218,8 @@ class MonitorWindow(tk.Tk):
             widget.destroy()
 
         reading = self._sources.read()
-        results = reading.results
+        self._syncProcessWindows(reading.results)
+        results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
         squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
@@ -201,7 +229,7 @@ class MonitorWindow(tk.Tk):
         if not results:
             tk.Label(
                 self._body,
-                text="No process found",
+                text="Todos los procesos están en ventanas propias" if reading.results else "No process found",
                 bg=BG_DARK, fg=FG_EMPTY,
                 font=("Consolas", 10), pady=12,
             ).pack()
