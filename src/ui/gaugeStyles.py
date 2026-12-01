@@ -20,6 +20,7 @@ GAUGE_STYLES = (
     GaugeStyle("compact", "Compacto", "analog"),
     GaugeStyle("american", "Americano", "analog"),
     GaugeStyle("amber", "Ámbar", "analog"),
+    GaugeStyle("german", "Alemán", "analog"),
     GaugeStyle("jdm", "JDM", "bar"),
     GaugeStyle("telemetry", "Telemetría", "bar"),
     GaugeStyle("digital", "Digital", "ring"),

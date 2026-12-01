@@ -21,6 +21,8 @@ from src.ui.palette import (
     GAUGE_AMERICAN_NUMBER, GAUGE_AMERICAN_NEEDLE, GAUGE_AMERICAN_HUB,
     GAUGE_AMBER_FACE, GAUGE_AMBER_BEZEL_LIGHT, GAUGE_AMBER_BEZEL_DARK, GAUGE_AMBER_TICK,
     GAUGE_AMBER_NUMBER, GAUGE_AMBER_NEEDLE, GAUGE_AMBER_GLOW, GAUGE_AMBER_HUB,
+    GAUGE_GERMAN_FACE, GAUGE_GERMAN_BEZEL_LIGHT, GAUGE_GERMAN_BEZEL_DARK, GAUGE_GERMAN_TICK,
+    GAUGE_GERMAN_NUMBER, GAUGE_GERMAN_NEEDLE, GAUGE_GERMAN_HUB,
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
@@ -415,6 +417,16 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         labelText="x1000\nRPM", labelYRatio=-0.38, labelFontRatio=0.07, numberFontRatio=0.12,
         angleStart=140.0, angleSweep=260.0,
         glowColor=GAUGE_AMBER_GLOW, glowRadiusRatio=0.95, readoutYRatio=0.68,
+    ),
+    "german": AnalogGaugeSpec(
+        bezelLight=GAUGE_GERMAN_BEZEL_LIGHT, bezelDark=GAUGE_GERMAN_BEZEL_DARK, bezelRings=10,
+        faceRadiusRatio=0.84, faceColor=GAUGE_GERMAN_FACE, innerRingColor=None,
+        tickColor=GAUGE_GERMAN_TICK, numberColor=GAUGE_GERMAN_NUMBER, fontFamily="Bahnschrift", thinTicks=True,
+        needleColor=GAUGE_GERMAN_NEEDLE, needleTailColor=GAUGE_GERMAN_NEEDLE, needleLengthRatio=0.95,
+        hubRingColor=GAUGE_GERMAN_HUB, hubCapColor=GAUGE_GERMAN_HUB,
+        labelText="1/min x1000", labelYRatio=0.14, labelFontRatio=0.06, numberFontRatio=0.14,
+        angleStart=145.0, angleSweep=250.0,
+        readoutYRatio=0.62,
     ),
 }
 _DEFAULT_ANALOG_STYLE = "classic"

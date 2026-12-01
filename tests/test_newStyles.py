@@ -25,7 +25,7 @@ def drawnTexts(key, count=4321, **changes):
 class CommonShapeTest(unittest.TestCase):
     """What every style copied from a reference photo must satisfy."""
 
-    STYLES = ("compact", "american", "amber")
+    STYLES = ("compact", "american", "amber", "german")
 
     def testTheStyleIsListedAsAnAnalogDial(self):
         for key in self.STYLES:
@@ -109,6 +109,25 @@ class AmberTest(unittest.TestCase):
     def testItIsLabelledLikeTheReferenceUnderTheHub(self):
         self.assertIn("x1000\nRPM", drawnTexts("amber"))
         self.assertLess(specOf("amber").labelYRatio, 0)
+
+
+class GermanTest(unittest.TestCase):
+    def testItIsAPlainBlackDialWithAThickBezelAndNoExtras(self):
+        spec = specOf("german")
+
+        self.assertLess(luminance(spec.faceColor), 0.1)
+        self.assertLessEqual(spec.faceRadiusRatio, 0.88)
+        self.assertIsNone(spec.glowColor)
+        self.assertIsNone(spec.zoneSector)
+        self.assertIsNone(spec.faceCut)
+
+    def testItHasAnOrangeNeedleAndTheLabelAboveTheHub(self):
+        spec = specOf("german")
+
+        self.assertGreater(int(spec.needleColor[1:3], 16), 200)
+        self.assertLess(int(spec.needleColor[5:7], 16), 80)
+        self.assertGreater(spec.labelYRatio, 0)
+        self.assertIn("1/min x1000", drawnTexts("german"))
 
 
 if __name__ == "__main__":

@@ -102,3 +102,13 @@ GAUGE_AMBER_NUMBER      = "#141414"
 GAUGE_AMBER_NEEDLE      = "#ff7a12"
 GAUGE_AMBER_GLOW        = "#ff9a2e"
 GAUGE_AMBER_HUB         = "#2a2a2a"
+
+# "german" gauge style — classic German sports-car tachometer: black face and thick black bezel, white
+# numbers and a bright orange needle
+GAUGE_GERMAN_FACE        = "#121212"
+GAUGE_GERMAN_BEZEL_LIGHT = "#2c2c2c"
+GAUGE_GERMAN_BEZEL_DARK  = "#060606"
+GAUGE_GERMAN_TICK        = "#ececec"
+GAUGE_GERMAN_NUMBER      = "#f2f2f2"
+GAUGE_GERMAN_NEEDLE      = "#ff5a1a"
+GAUGE_GERMAN_HUB         = "#1c1c1c"
