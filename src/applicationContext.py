@@ -9,6 +9,8 @@ from src.core.processLabels import ProcessLabels
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 
+APP_TITLE = "GDI Monitor"
+
 
 def _defaultNotifier():
     # Imported lazily: the Notifier module needs pywin32, which injected notifiers don't.
@@ -128,6 +130,13 @@ class ApplicationContext:
 
     def displayNameFor(self, process: Process) -> str:
         return self._processLabels.displayNameFor(process)
+
+    def windowTitleFor(self, processes: list[Process]) -> str:
+        """A window showing exactly one named process is titled with that name (it shows in the taskbar
+        and Alt-Tab); any other window keeps the app name."""
+        if len(processes) == 1:
+            return self._processLabels.nameFor(processes[0]) or APP_TITLE
+        return APP_TITLE
 
     def renameProcess(self, process: Process, name: str) -> None:
         self._processLabels.rename(process, name)

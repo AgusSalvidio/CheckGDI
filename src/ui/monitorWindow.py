@@ -215,6 +215,7 @@ class MonitorWindow(tk.Tk):
         else:
             results = self._checker.checkAll()
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
+        self.title(self._context.windowTitleFor([process for process, _ in results]))
         squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)

@@ -270,6 +270,28 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertIsNone(context.suggestedNameFor(Process.composedOf(name="abt.exe", pid=1)))
 
+    # ── Window title ──────────────────────────────────────────────────────────
+
+    def testTheTitleIsTheAppNameWhenNoProcessIsNamed(self):
+        context = self.contextWith()
+
+        self.assertEqual("GDI Monitor", context.windowTitleFor([]))
+        self.assertEqual("GDI Monitor", context.windowTitleFor([Process.composedOf(name="abt.exe", pid=10)]))
+
+    def testAWindowWithOneNamedProcessIsTitledWithItsName(self):
+        context = self.contextWith()
+        named = Process.composedOf(name="abt.exe", pid=10)
+        context.renameProcess(named, "Caja 1")
+
+        self.assertEqual("Caja 1", context.windowTitleFor([named]))
+
+    def testAWindowWithSeveralProcessesKeepsTheAppName(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+        context.renameProcess(first, "Caja 1")
+
+        self.assertEqual("GDI Monitor", context.windowTitleFor([first, second]))
+
     def testTheNameOfAProcessThatIsNoLongerRunningIsForgotten(self):
         context = self.contextWith()
         gone = Process.composedOf(name="abt.exe", pid=10)
