@@ -68,14 +68,35 @@ Copy `.env.example` to `.env` and edit as needed:
 | `SHOW_BAR`               | `true`  | Show the progress bar under each process card                            |
 | `SHOW_PERCENTAGE`        | `true`  | Show the percentage centered inside the bar (requires `SHOW_BAR=true`)  |
 | `VIEW_STYLE`             | `bars`  | Visual style per card: `bars` (progress bar) or `gauge` (RPM-style dial, GDI in thousands) |
-| `GAUGE_STYLE`            | `classic` | Tachometer design for the `gauge` view: `classic`, `retro` or `digital`                |
-| `NEEDLE_STYLE`           | `classic` | Needle shape for the `classic`/`retro` gauge designs: `classic`, `sport`, `twin` or `line` |
+| `GAUGE_STYLE`            | `classic` | Tachometer design for the `gauge` view: `classic`, `retro`, `veglia`, `ferrari`, `aston`, `jdm`, `telemetry` or `digital` |
+| `NEEDLE_STYLE`           | `classic` | Needle shape for the analog designs: `classic`, `sport`, `twin`, `line` or `slim`        |
 | `NEEDLE_COLOR`           | `auto`  | Needle color override: `auto` (style default) or a hex color like `#ff6600`             |
-| `GAUGE_ZONE_MODE`        | `multicolor` | Tick coloring: `multicolor` (yellow/red zones) or `mono` (single accent color, BMW-style) |
+| `GAUGE_ZONE_MODE`        | `multicolor` | Tick coloring: `multicolor` (zone colors) or `mono` (single accent color, BMW-style)  |
+| `GAUGE_ZONE_SAFE_COLOR`, `GAUGE_ZONE_WARN_COLOR`, `GAUGE_ZONE_CRITICAL_COLOR` | `#22c55e`, `#eab308`, `#dc2626` | Starting colors of the three zones; each profile keeps its own copy |
 | `GAUGE_ACCENT_COLOR`     | `auto`  | Accent color used by every tick when `GAUGE_ZONE_MODE=mono`, independent of `NEEDLE_COLOR` |
 | `GAUGE_NUMBER_COLOR`     | `auto`  | Tick number / digit color override: `auto` (style default) or a hex color               |
 | `GAUGE_DIAL_COLOR`       | `auto`  | Dial/face background color override: `auto` (style default) or a hex color              |
-| `NEEDLE_THICKNESS`       | `1.0`   | Needle thickness multiplier for `classic`/`retro` designs (0.5 thin .. 3.0 thick)        |
+| `GAUGE_FONT_FAMILY`      | `auto`  | Font of the numbers and the readout: `auto` (style default) or a font family            |
+| `NEEDLE_THICKNESS`       | `1.0`   | Needle thickness multiplier for the analog designs (0.5 thin .. 3.0 thick)               |
+
+Every other part of the design is `auto` (the style's own look) until you set it. Colors take a hex value like `#c0c0c0`:
+
+| Variable                                             | Part of the design                                          |
+|------------------------------------------------------|-------------------------------------------------------------|
+| `GAUGE_BEZEL_LIGHT_COLOR`, `GAUGE_BEZEL_DARK_COLOR`  | The two tones of the bezel (the ring around the face)       |
+| `GAUGE_TICK_COLOR`, `GAUGE_INNER_RING_COLOR`         | Tick marks outside the warn zone; thin ring inside the face |
+| `GAUGE_HUB_RING_COLOR`, `GAUGE_HUB_CAP_COLOR`, `GAUGE_NEEDLE_TAIL_COLOR` | Needle hub (ring and cap) and the needle tail   |
+| `GAUGE_LABEL_COLOR`, `GAUGE_LABEL_FONT_FAMILY`       | Color and font of the label (default: the number's)         |
+| `GAUGE_LIT_COLOR`, `GAUGE_UNLIT_COLOR`               | `jdm` segment while below the warn zone, and unlit segments / `digital` track |
+| `GAUGE_LED_ON_COLOR`, `GAUGE_LED_OFF_COLOR`          | `telemetry` shift lights                                    |
+| `GAUGE_GRADIENT_LOW_COLOR`, `GAUGE_GRADIENT_MID_COLOR`, `GAUGE_GRADIENT_HIGH_COLOR` | `telemetry` bar-graph gradient |
+| `GAUGE_CARD_COLOR`, `GAUGE_CARD_TEXT_COLOR`, `GAUGE_CARD_MUTED_COLOR`, `GAUGE_CARD_FONT_FAMILY` | Background, texts and font of the cards |
+| `GAUGE_BAR_TRACK_COLOR`, `GAUGE_PERCENTAGE_COLOR`, `GAUGE_PERCENTAGE_SHADOW_COLOR` | Progress bar track and its percentage text |
+| `GAUGE_LABEL_TEXT`                                   | Label text (`auto` = the style's, e.g. `GDI x1000`); write `\n` for a line break |
+| `GAUGE_MAJOR_STEPS`                                  | Number of numbered divisions of the scale, 2 to 20 (`0` = the style's own) |
+| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT` | `true`/`false`: show or hide each element |
+
+The warn and critical zones of the dial (colors **and** thresholds) are a visual setting of each profile. Notifications keep reading `GDI_CRITICAL_THRESHOLD` from `.env`.
 
 To monitor multiple processes, use a comma-separated list:
 ```
@@ -104,13 +125,18 @@ A resizable, always-on-top window opens showing a card per process instance:
 
 Set `VIEW_STYLE=gauge` to switch every card from the progress bar to an automotive tachometer. Pick the full dashboard design with `GAUGE_STYLE`:
 
-| Style     | Look                                                                                   |
-|-----------|------------------------------------------------------------------------------------------|
-| `classic` | Chrome-bezel analog dial, black face, white numbers — reference BMW-style tachometer     |
-| `retro`   | Vintage ivory face, thin bezel, serif numerals — classic '60s car cluster                |
-| `digital` | Modern LCD progress ring with a big digital readout, no needle                           |
+| Style       | Look                                                                                 |
+|-------------|----------------------------------------------------------------------------------------|
+| `classic`   | Chrome-bezel analog dial, black face, white numbers — reference BMW-style tachometer   |
+| `retro`     | Vintage ivory face, thin bezel, serif numerals — classic '60s car cluster              |
+| `veglia`    | Black face with yellow markings, 0 at 3 o'clock, numbers in thousands (`x1000`)        |
+| `ferrari`   | Red face with a wide sweep, 0 at 6 o'clock                                             |
+| `aston`     | Gunmetal face, chrome bezel, thin needle, counter-clockwise scale                      |
+| `jdm`       | Horizontal bar of segments, no needle                                                  |
+| `telemetry` | Shift-light LEDs over a gradient bar-graph, big readout                                |
+| `digital`   | Modern LCD progress ring with a big digital readout, no needle                         |
 
-For `classic`/`retro`, pick the needle look with `NEEDLE_STYLE`:
+For the analog designs, pick the needle look with `NEEDLE_STYLE`:
 
 | Style     | Look                                                            |
 |-----------|------------------------------------------------------------------|
@@ -118,16 +144,20 @@ For `classic`/`retro`, pick the needle look with `NEEDLE_STYLE`:
 | `sport`   | Two-tone racing blade: flat shaft + bright wedge tip              |
 | `twin`    | Slim double-rail pointer converging to a small diamond tip        |
 | `line`    | Minimalist thin line ending in an accent dot                     |
+| `slim`    | Slender tapered blade without a tail, like a motorcycle cluster   |
 
-`VIEW_STYLE`, `GAUGE_STYLE` and `NEEDLE_STYLE` can all be changed live from the ⚙ button in the app, without restarting. That popup is organized into side tabs (Vista, Perfiles, Diseño, Aguja, Zonas, Pruebas) — click a tab on the left to switch sections.
+`VIEW_STYLE`, `GAUGE_STYLE` and `NEEDLE_STYLE` can all be changed live from the ⚙ button in the app, without restarting. That popup is organized into side tabs (Vista, Perfiles, Diseño, Aguja, Zonas, Escala y textos, Barras y LEDs, Tarjetas, Pruebas) — click a tab on the left to switch sections.
 
-The ⚙ button also lets you independently override, each with its own color picker and "Auto" reset to the style default:
+Every part of the design can be set from the ⚙ button, each color with its own color picker and an "Auto" reset to the style default:
 
-- **Aguja** — the needle color, style and thickness.
-- **Diseño** — the tachometer design, plus the dial background and number colors.
-- **Zonas** — the multicolor/mono tick mode, plus the mono accent color (decoupled from the needle color).
+- **Diseño** — the tachometer design, dial, number, tick, bezel (both tones) and inner-ring colors, and the font.
+- **Aguja** — the needle style, color, tail color, hub (ring and cap) and thickness.
+- **Zonas** — the multicolor/mono tick mode and its accent color, the two thresholds (yellow from, red from) and the color of each of the three zones. "Auto" restores the `.env` value.
+- **Escala y textos** — the label text, font and color, how many divisions the scale has, and whether to show the ticks, numbers, label and readout.
+- **Barras y LEDs** — the segment, LED and gradient colors of `jdm`, `telemetry` and `digital`.
+- **Tarjetas** — background, text and font of the cards, and the track and percentage colors of the progress bar.
 
-`GAUGE_ZONE_MODE` switches the tick coloring between `multicolor` (yellow/red zones matching the thresholds) and `mono` (every tick uses the accent color above, regardless of threshold).
+`GAUGE_ZONE_MODE` switches the tick coloring between `multicolor` (the three zone colors) and `mono` (every tick uses the accent color above, regardless of threshold).
 
 Every change in the settings popup is previewed instantly on the gauge but is **not** written to disk until you press **Guardar** — press **Cancelar** (or close the popup) to discard everything done since it was opened and go back to the last saved state.
 

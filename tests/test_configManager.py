@@ -53,6 +53,50 @@ class ConfigManagerTest(unittest.TestCase):
     def testInvalidNeedleThicknessFallsBackToDefault(self):
         self.assertEqual(1.0, self.configuredWith(NEEDLE_THICKNESS="thick").needleThickness())
 
+    def testZonesTakeTheirThresholdsFromTheEnvironment(self):
+        zones = self.configuredWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000").zones()
+
+        self.assertEqual(8000, zones.warnThreshold)
+        self.assertEqual(9000, zones.criticalThreshold)
+
+    def testZonesHaveDistinctDefaultColors(self):
+        zones = self.configuredWith().zones()
+
+        self.assertEqual(3, len({zones.safeColor, zones.warnColor, zones.criticalColor}))
+
+    def testZoneColorsCanBeConfigured(self):
+        zones = self.configuredWith(
+            GAUGE_ZONE_SAFE_COLOR="#111111", GAUGE_ZONE_WARN_COLOR="#222222", GAUGE_ZONE_CRITICAL_COLOR="#333333",
+        ).zones()
+
+        self.assertEqual(("#111111", "#222222", "#333333"), (zones.safeColor, zones.warnColor, zones.criticalColor))
+
+    def testZonesWithSwappedThresholdsInTheEnvironmentAreOrdered(self):
+        zones = self.configuredWith(GDI_WARN_THRESHOLD="900", GDI_CRITICAL_THRESHOLD="100").zones()
+
+        self.assertEqual((100, 900), (zones.warnThreshold, zones.criticalThreshold))
+
+    def testGaugeDesignGathersEveryVisualSettingFromTheEnvironment(self):
+        design = self.configuredWith(
+            GAUGE_STYLE="retro", NEEDLE_STYLE="slim", NEEDLE_THICKNESS="2", GAUGE_FONT_FAMILY="Consolas",
+            GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
+        ).gaugeDesign()
+
+        self.assertEqual(("retro", "slim", 2.0, "consolas"),
+                         (design.gaugeStyle, design.needleStyle, design.needleThickness, design.fontFamily))
+        self.assertEqual(8000, design.zones.warnThreshold)
+        self.assertEqual("auto", design.dialColor)
+
+    def testBezelAndTickColorsDefaultToTheStyleAndCanBeConfigured(self):
+        defaults = self.configuredWith().gaugeDesign()
+        configured = self.configuredWith(
+            GAUGE_BEZEL_LIGHT_COLOR="#111111", GAUGE_BEZEL_DARK_COLOR="#222222", GAUGE_TICK_COLOR="#333333",
+        ).gaugeDesign()
+
+        self.assertEqual(("auto", "auto", "auto"), (defaults.bezelLightColor, defaults.bezelDarkColor, defaults.tickColor))
+        self.assertEqual(("#111111", "#222222", "#333333"),
+                         (configured.bezelLightColor, configured.bezelDarkColor, configured.tickColor))
+
 
 if __name__ == "__main__":
     unittest.main()

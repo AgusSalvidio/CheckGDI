@@ -5,20 +5,14 @@ from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
+from src.core.gaugeDesign import GaugeDesign
+from src.core.zones import Zones
 
 
 def _defaultNotifier():
     # Imported lazily: the Notifier module needs pywin32, which injected notifiers don't.
     from src.notifications.notifier import Notifier
     return Notifier()
-
-
-# Every one of these fields lives inside a profile and is swapped in/out when the user
-# switches profiles. `viewStyle` is intentionally excluded — it's global, not per-profile.
-PROFILE_FIELDS = (
-    "gaugeStyle", "needleStyle", "needleColor", "zoneMode",
-    "accentColor", "numberColor", "dialColor", "needleThickness", "fontFamily",
-)
 
 
 class ApplicationContext:
@@ -33,26 +27,21 @@ class ApplicationContext:
         self._viewStyle = saved.get("viewStyle", self._configManager.viewStyle())
         self._windowGeometry = saved.get("windowGeometry")
 
-        defaultProfile = {field: getattr(self._configManager, field)() for field in PROFILE_FIELDS}
-
-        self._profiles: dict = saved.get("profiles") or {}
-        if not self._profiles:
-            # Migrate a pre-profiles flat settings file (last-selected values) into "Default"
-            self._profiles["Default"] = {
-                field: saved.get(field, defaultProfile[field]) for field in PROFILE_FIELDS
-            }
-        else:
-            # Backfill any field added after a profile was saved (e.g. fontFamily) so older
-            # settings files don't blow up on a missing key.
-            for profileValues in self._profiles.values():
-                for field in PROFILE_FIELDS:
-                    profileValues.setdefault(field, defaultProfile[field])
+        # A profile is a saved design. Filling it from the environment design backfills anything
+        # added after the profile was saved, so older settings files keep loading.
+        self._defaultDesign = self._configManager.gaugeDesign()
+        savedProfiles = saved.get("profiles")
+        if not savedProfiles:
+            # A pre-profiles flat settings file (last-selected values) becomes the "Default" profile
+            savedProfiles = {"Default": saved}
+        self._profiles: dict = {
+            name: GaugeDesign.fromDict(values, self._defaultDesign).toDict() for name, values in savedProfiles.items()
+        }
 
         self._activeProfile = saved.get("activeProfile", next(iter(self._profiles)))
         if self._activeProfile not in self._profiles:
             self._activeProfile = next(iter(self._profiles))
 
-        self._values: dict = {}
         self._applyProfileValues(self._profiles[self._activeProfile])
 
         # While an edit session is open (settings dialog), changes are previewed live but
@@ -61,17 +50,22 @@ class ApplicationContext:
         self._sessionSnapshot: dict | None = None
 
     def _applyProfileValues(self, values: dict) -> None:
-        self._values = {field: values[field] for field in PROFILE_FIELDS}
-        self._values["needleThickness"] = float(self._values["needleThickness"])
+        self._design = GaugeDesign.fromDict(values, self._defaultDesign)
 
     def _currentProfileValues(self) -> dict:
-        return dict(self._values)
+        return self._design.toDict()
 
     def _field(self, name: str):
-        return self._values[name]
+        return getattr(self._design, name)
 
     def _setField(self, name: str, value) -> None:
-        self._values[name] = value
+        self.setDesign(self._design.replacing(**{name: value}))
+
+    def design(self) -> GaugeDesign:
+        return self._design
+
+    def setDesign(self, design: GaugeDesign) -> None:
+        self._design = design
         self._persistSettings()
 
     def _persistSettings(self) -> None:
@@ -127,6 +121,7 @@ class ApplicationContext:
 
     # ── Thresholds ────────────────────────────────────────────────────────────
 
+    # Notifications read these straight from the environment; the visual zones live in the profile.
     def gdiWarnThreshold(self) -> int:
         return self._configManager.gdiWarnThreshold()
 
@@ -233,6 +228,16 @@ class ApplicationContext:
     def setNeedleThickness(self, needleThickness: float) -> None:
         clamped = max(NEEDLE_THICKNESS_MIN, min(float(needleThickness), NEEDLE_THICKNESS_MAX))
         self._setField("needleThickness", clamped)
+
+    def zones(self) -> Zones:
+        return self._design.zones
+
+    def defaultZones(self) -> Zones:
+        """The zones a profile starts from: the environment's, whatever the profile changed since."""
+        return self._defaultDesign.zones
+
+    def setZones(self, zones: Zones) -> None:
+        self._setField("zones", zones)
 
     # ── Profiles ──────────────────────────────────────────────────────────────
 

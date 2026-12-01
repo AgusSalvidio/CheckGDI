@@ -1,7 +1,9 @@
+import json
 import unittest
 
 from src.applicationContext import ApplicationContext
 from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MAX
+from src.core.zones import Zones
 
 
 class InMemorySettingsStore:
@@ -243,6 +245,100 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual(8000, context.gdiWarnThreshold())
         self.assertEqual(9000, context.gdiCriticalThreshold())
+
+    # ── Zones ─────────────────────────────────────────────────────────────────
+
+    def testZonesStartFromTheEnvironment(self):
+        zones = self.contextWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000").zones()
+
+        self.assertEqual((8000, 9000), (zones.warnThreshold, zones.criticalThreshold))
+
+    def testAProfileSavedBeforeZonesExistedGetsTheEnvironmentZones(self):
+        context = self.contextWith(
+            stored={"profiles": {"Old": {"gaugeStyle": "jdm"}}},
+            GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
+        )
+
+        self.assertEqual(8000, context.zones().warnThreshold)
+
+    def testSavedZonesWinOverTheEnvironmentValueByValue(self):
+        context = self.contextWith(
+            stored={"profiles": {"Night": {"zones": {"warnColor": "#abcdef"}}}},
+            GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
+        )
+
+        self.assertEqual("#abcdef", context.zones().warnColor)
+        self.assertEqual(8000, context.zones().warnThreshold)
+
+    def testChangedZonesAreSavedAsPlainValuesAndReloaded(self):
+        context = self.contextWith()
+        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+
+        json.dumps(self.store.stored)  # must be serializable, like the real file
+        reloaded = ApplicationContext(
+            processManager=self.processManager, configManager=ConfigManager(environment={}),
+            notifier=self.notifier, settingsStore=self.store,
+        )
+
+        self.assertEqual(Zones(10, 20, "#111111", "#222222", "#333333"), reloaded.zones())
+
+    def testZonesStayInTheProfileTheyWereChangedIn(self):
+        context = self.contextWith()
+        original = context.zones()
+        context.createProfile("Night")
+        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+
+        context.setActiveProfile("Default")
+
+        self.assertEqual(original, context.zones())
+
+    def testChangingZonesDoesNotChangeTheNotificationThreshold(self):
+        context = self.contextWith(GDI_CRITICAL_THRESHOLD="9000")
+
+        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+
+        self.assertEqual(9000, context.gdiCriticalThreshold())
+
+    # ── Design ────────────────────────────────────────────────────────────────
+
+    def testASavedDesignKeepsItsBezelAndTickColors(self):
+        context = self.contextWith(stored={"profiles": {"Night": {"bezelLightColor": "#101010", "tickColor": "#202020"}}})
+
+        self.assertEqual(("#101010", "auto", "#202020"),
+                         (context.design().bezelLightColor, context.design().bezelDarkColor, context.design().tickColor))
+
+    def testAReplacedDesignIsSavedInTheActiveProfile(self):
+        context = self.contextWith()
+
+        context.setDesign(context.design().replacing(bezelDarkColor="#303030", gaugeStyle="retro"))
+
+        saved = self.store.stored["profiles"]["Default"]
+        self.assertEqual(("#303030", "retro"), (saved["bezelDarkColor"], saved["gaugeStyle"]))
+        self.assertEqual("retro", context.gaugeStyle())
+
+    def testTheDefaultZonesIgnoreWhatTheProfileChangedAndComeFromTheEnvironment(self):
+        context = self.contextWith(GDI_WARN_THRESHOLD="500", GDI_CRITICAL_THRESHOLD="900")
+
+        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+
+        self.assertEqual(500, context.defaultZones().warnThreshold)
+        self.assertEqual(900, context.defaultZones().criticalThreshold)
+
+    def testEveryNewDesignValueSurvivesASaveAndReload(self):
+        context = self.contextWith()
+        changed = context.design().replacing(
+            hubRingColor="#111111", labelText="Handles", majorSteps=5, showTicks=False, cardColor="#222222",
+        )
+
+        context.setDesign(changed)
+
+        self.assertEqual(changed, self.reloadedFrom(self.store).design())
+
+    def reloadedFrom(self, store):
+        return ApplicationContext(
+            processManager=RecordingProcessManager(), configManager=ConfigManager(environment={}),
+            notifier=RecordingNotifier(), settingsStore=store,
+        )
 
 
 if __name__ == "__main__":

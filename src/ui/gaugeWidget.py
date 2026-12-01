@@ -5,7 +5,7 @@ import tkinter as tk
 from src.ui.palette import (
     GAUGE_FACE, GAUGE_BEZEL_OUTER, GAUGE_BEZEL_INNER,
     GAUGE_TICK, GAUGE_NUMBER, GAUGE_HUB, GAUGE_HUB_RING,
-    GAUGE_NEEDLE, GAUGE_NEEDLE_TAIL, GAUGE_NEEDLE_ACCENT, GAUGE_REDZONE, GAUGE_YELLOWZONE,
+    GAUGE_NEEDLE, GAUGE_NEEDLE_TAIL, GAUGE_NEEDLE_ACCENT,
     GAUGE_RETRO_FACE, GAUGE_RETRO_BEZEL, GAUGE_RETRO_TICK, GAUGE_RETRO_NUMBER, GAUGE_RETRO_NEEDLE,
     GAUGE_VEGLIA_FACE, GAUGE_VEGLIA_BEZEL, GAUGE_VEGLIA_TICK, GAUGE_VEGLIA_NUMBER, GAUGE_VEGLIA_NEEDLE,
     GAUGE_FERRARI_FACE, GAUGE_FERRARI_TICK, GAUGE_FERRARI_NUMBER, GAUGE_FERRARI_NEEDLE,
@@ -15,13 +15,17 @@ from src.ui.palette import (
     GAUGE_TELEMETRY_BG, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
     GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON, GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_NUMBER,
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
-    COLOR_GREEN, COLOR_YELLOW, COLOR_RED,
 )
+from src.core.gaugeDesign import GaugeDesign
+from src.core.zones import Zones
 
 # Sweep goes clockwise from bottom-left (135°) through the top to bottom-right (405°=45°),
 # matching a classic automotive RPM dial.
 ANGLE_START = 135.0
 ANGLE_SWEEP = 270.0
+
+DEFAULT_MAJOR_STEPS = 10
+JDM_MAJOR_STEPS = 9
 
 
 # ── Geometry helpers ─────────────────────────────────────────────────────────────
@@ -90,70 +94,57 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
 
 
-def colorForCount(count: int, warnThreshold: int, criticalThreshold: int) -> str:
-    if count >= criticalThreshold:
-        return COLOR_RED
-    if count >= warnThreshold:
-        return COLOR_YELLOW
-    return COLOR_GREEN
-
-
-def _tickZoneColor(value: float, baseColor: str, warnThreshold: int | None, criticalThreshold: int | None,
-                     zoneMode: str, warnColor: str, criticalColor: str, accentColor: str) -> str:
-    """Picks a tick's color: two-tone warn/critical scheme ("multicolor"), or every single
-    tick across the whole face in one accent tone ("mono", BMW-style single-color dial)."""
+def _tickZoneColor(value: float, baseColor: str, zones: Zones, zoneMode: str, accentColor: str) -> str:
+    """Picks a tick's color: the profile's warn/critical zone colors ("multicolor") over the
+    style's own tick color, or every single tick across the whole face in one accent tone
+    ("mono", BMW-style single-color dial)."""
     if zoneMode == "mono":
         return accentColor
-    if warnThreshold is None:
-        return baseColor
-    if value >= criticalThreshold:
-        return criticalColor
-    if value >= warnThreshold:
-        return warnColor
-    return baseColor
+    return zones.colorFor(value, safeColor=baseColor)
 
 
 def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, gdiMax: int,
-                           tickColor: str, numberColor: str, fontFamily: str, thin: bool = False,
-                           warnThreshold: int | None = None, criticalThreshold: int | None = None,
-                           zoneMode: str = "multicolor", warnColor: str = "", criticalColor: str = "",
-                           accentColor: str = "", angleStart: float = ANGLE_START,
-                           angleSweep: float = ANGLE_SWEEP) -> None:
-    majorStep = max(gdiMax // 10, 1)
+                           tickColor: str, numberColor: str, fontFamily: str, design: GaugeDesign,
+                           thin: bool = False, accentColor: str = "",
+                           angleStart: float = ANGLE_START, angleSweep: float = ANGLE_SWEEP) -> None:
+    zones, zoneMode = design.zones, design.zoneMode
+    steps = design.majorSteps or DEFAULT_MAJOR_STEPS
     minorDivisions = 10  # each minor tick is 1/10th of a major step (100 GDIs when major = 1000)
     majorWidth = 2 if thin else 3
-    tick = 0
-    while tick <= gdiMax:
+    for step in range(steps + 1):
+        tick = gdiMax * step // steps
         pct = tick / gdiMax
         angle = _angleFor(pct, angleStart, angleSweep)
-        color = _tickZoneColor(tick, tickColor, warnThreshold, criticalThreshold, zoneMode, warnColor, criticalColor, accentColor)
-        outer = _point(cx, cy, faceRadius * 0.98, angle)
-        inner = _point(cx, cy, faceRadius * 0.86, angle)
-        canvas.create_line(*outer, *inner, width=majorWidth, fill=color)
+        if design.showTicks:
+            color = _tickZoneColor(tick, tickColor, zones, zoneMode, accentColor)
+            outer = _point(cx, cy, faceRadius * 0.98, angle)
+            inner = _point(cx, cy, faceRadius * 0.86, angle)
+            canvas.create_line(*outer, *inner, width=majorWidth, fill=color)
 
-        labelPoint = _point(cx, cy, faceRadius * 0.75, angle)
-        canvas.create_text(
-            *labelPoint, text=str(tick // 1000),
-            fill=numberColor, font=(fontFamily, max(int(faceRadius * 0.15), 8), "bold"), anchor="center",
-        )
+        if design.showNumbers:
+            labelPoint = _point(cx, cy, faceRadius * 0.75, angle)
+            canvas.create_text(
+                *labelPoint, text=str(tick // 1000),
+                fill=numberColor, font=(fontFamily, max(int(faceRadius * 0.15), 8), "bold"), anchor="center",
+            )
 
-        if tick < gdiMax:
+        if design.showTicks and step < steps:
+            majorSpan = gdiMax * (step + 1) // steps - tick
             for m in range(1, minorDivisions):
-                minorValue = tick + majorStep * m / minorDivisions
+                minorValue = tick + majorSpan * m / minorDivisions
                 minorPct = minorValue / gdiMax
                 mAngle = _angleFor(minorPct, angleStart, angleSweep)
-                mColor = _tickZoneColor(minorValue, tickColor, warnThreshold, criticalThreshold, zoneMode, warnColor, criticalColor, accentColor)
+                mColor = _tickZoneColor(minorValue, tickColor, zones, zoneMode, accentColor)
                 mOuter = _point(cx, cy, faceRadius * 0.98, mAngle)
                 mInner = _point(cx, cy, faceRadius * 0.92, mAngle)
                 canvas.create_line(*mOuter, *mInner, width=1, fill=mColor)
-
-        tick += majorStep
 
 
 # ── Needle styles ────────────────────────────────────────────────────────────────
 
 def _drawNeedleClassic(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                         needleColor: str, tailColor: str, thickness: float = 1.0) -> None:
+                         needleColor: str, tailColor: str, accentColor: str, stripeColor: str,
+                         thickness: float = 1.0) -> None:
     """Tapered dagger blade with a counterweight tail — traditional analog tachometer needle."""
     tipX, tipY = _point(cx, cy, length, angleDeg)
     baseWidth = length * 0.032 * thickness
@@ -169,7 +160,7 @@ def _drawNeedleClassic(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float,
 
 
 def _drawNeedleSport(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                      needleColor: str, tailColor: str, accentColor: str, thickness: float = 1.0) -> None:
+                      needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
     """Two-tone racing blade: a flat parallel shaft with a bright wedge tip and a racing stripe."""
     shaftStart, shaftEnd = length * 0.1, length * 0.66
     halfWidth = length * 0.026 * thickness
@@ -183,7 +174,7 @@ def _drawNeedleSport(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, l
         shaftTip[0] - dx, shaftTip[1] - dy, shaftBase[0] - dx, shaftBase[1] - dy,
         fill=needleColor, outline="",
     )
-    canvas.create_line(*shaftBase, *shaftTip, width=1, fill=GAUGE_NUMBER)
+    canvas.create_line(*shaftBase, *shaftTip, width=1, fill=stripeColor)
 
     tip = _point(cx, cy, length, angleDeg)
     canvas.create_polygon(
@@ -193,7 +184,7 @@ def _drawNeedleSport(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, l
 
 
 def _drawNeedleTwin(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, thickness: float = 1.0) -> None:
+                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
     """Slim double-rail pointer that converges to a small diamond tip — modern instrument look."""
     railOffset = length * 0.05 * thickness
     baseRadius = length * 0.14
@@ -216,7 +207,7 @@ def _drawNeedleTwin(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, le
 
 
 def _drawNeedleLine(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, thickness: float = 1.0) -> None:
+                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
     """Minimalist flat pointer: a thin line ending in a small accent dot."""
     tipX, tipY = _point(cx, cy, length, angleDeg)
     lineWidth = max(1, round(2 * thickness))
@@ -229,7 +220,7 @@ def _drawNeedleLine(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, le
 
 
 def _drawNeedleSlim(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, thickness: float = 1.0) -> None:
+                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
     """Slender tapered blade with no counterweight tail — inspired by compact motorcycle-
     cluster tachometers (thin, high-contrast needle over a plain round hub)."""
     tipX, tipY = _point(cx, cy, length, angleDeg)
@@ -254,12 +245,10 @@ _NEEDLE_DRAWERS = {
 
 
 def _drawNeedle(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                 style: str, needleColor: str, tailColor: str, accentColor: str, thickness: float = 1.0) -> None:
+                 style: str, needleColor: str, tailColor: str, accentColor: str, stripeColor: str,
+                 thickness: float = 1.0) -> None:
     drawer = _NEEDLE_DRAWERS.get(style, _drawNeedleClassic)
-    if drawer is _drawNeedleClassic:
-        drawer(canvas, cx, cy, angleDeg, length, needleColor, tailColor, thickness)
-    else:
-        drawer(canvas, cx, cy, angleDeg, length, needleColor, tailColor, accentColor, thickness)
+    drawer(canvas, cx, cy, angleDeg, length, needleColor, tailColor, accentColor, stripeColor, thickness)
 
 
 # ── Analog gauge styles (classic / retro share one renderer, driven by a spec) ──────
@@ -346,26 +335,40 @@ def _analogSpec(gaugeStyle: str) -> AnalogGaugeSpec:
     return ANALOG_GAUGE_SPECS.get(gaugeStyle, ANALOG_GAUGE_SPECS[_DEFAULT_ANALOG_STYLE])
 
 
-def defaultNeedleColor(gaugeStyle: str) -> str:
-    return _analogSpec(gaugeStyle).needleColor
+# Design field -> the AnalogGaugeSpec attribute that holds each analog style's own default.
+_ANALOG_DEFAULT_ATTRIBUTES = {
+    "needleColor": "needleColor", "numberColor": "numberColor", "labelColor": "numberColor",
+    "dialColor": "faceColor", "bezelLightColor": "bezelLight", "bezelDarkColor": "bezelDark",
+    "tickColor": "tickColor", "hubRingColor": "hubRingColor", "hubCapColor": "hubCapColor",
+    "needleTailColor": "needleTailColor", "innerRingColor": "innerRingColor",
+}
+
+# The bar, LED and ring styles have no spec: their own defaults are listed here.
+_FLAT_STYLE_DEFAULTS = {
+    "jdm": {
+        "dialColor": GAUGE_JDM_BG, "numberColor": GAUGE_JDM_NUMBER, "labelColor": GAUGE_JDM_NUMBER,
+        "litColor": GAUGE_JDM_BAR_LIT, "unlitColor": GAUGE_JDM_BAR_UNLIT,
+    },
+    "telemetry": {
+        "dialColor": GAUGE_TELEMETRY_BG, "numberColor": GAUGE_TELEMETRY_NUMBER, "labelColor": GAUGE_TELEMETRY_NUMBER,
+        "unlitColor": GAUGE_TELEMETRY_BAR_UNLIT, "ledOnColor": GAUGE_TELEMETRY_LED_ON,
+        "ledOffColor": GAUGE_TELEMETRY_LED_OFF, "gradientLowColor": GAUGE_TELEMETRY_BAR_LOW,
+        "gradientMidColor": GAUGE_TELEMETRY_BAR_MID, "gradientHighColor": GAUGE_TELEMETRY_BAR_HIGH,
+    },
+    "digital": {
+        "dialColor": GAUGE_DIGITAL_BG, "unlitColor": GAUGE_DIGITAL_TRACK, "labelColor": GAUGE_DIGITAL_LABEL,
+    },
+}
 
 
-def defaultNumberColor(gaugeStyle: str) -> str:
-    if gaugeStyle == "jdm":
-        return GAUGE_JDM_NUMBER
-    if gaugeStyle == "telemetry":
-        return GAUGE_TELEMETRY_NUMBER
-    return _analogSpec(gaugeStyle).numberColor
-
-
-def defaultDialColor(gaugeStyle: str) -> str:
-    if gaugeStyle == "digital":
-        return GAUGE_DIGITAL_BG
-    if gaugeStyle == "jdm":
-        return GAUGE_JDM_BG
-    if gaugeStyle == "telemetry":
-        return GAUGE_TELEMETRY_BG
-    return _analogSpec(gaugeStyle).faceColor
+def styleDefault(gaugeStyle: str, field: str) -> str:
+    """The color a style draws `field` with while the design leaves it as "auto"."""
+    flatDefault = _FLAT_STYLE_DEFAULTS.get(gaugeStyle, {}).get(field)
+    if flatDefault is not None:
+        return flatDefault
+    spec = _analogSpec(gaugeStyle)
+    # A style without an inner ring has no color for it: the tick color is the closest neighbor.
+    return getattr(spec, _ANALOG_DEFAULT_ATTRIBUTES.get(field, "tickColor")) or spec.tickColor
 
 
 def defaultFontFamily(gaugeStyle: str) -> str:
@@ -374,77 +377,91 @@ def defaultFontFamily(gaugeStyle: str) -> str:
     return _analogSpec(gaugeStyle).fontFamily
 
 
+def resolved(value: str, styleDefault: str) -> str:
+    """A design value of "auto" means "use the gauge style's own default"."""
+    return styleDefault if value == "auto" else value
+
+
 def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: int, gdiMax: int,
-                 warnThreshold: int, criticalThreshold: int, needleStyle: str, needleColor: str,
-                 zoneMode: str, accentColor: str, numberColor: str, dialColor: str,
-                 needleThickness: float, fontFamily: str, spec: AnalogGaugeSpec) -> None:
+                 design: GaugeDesign, spec: AnalogGaugeSpec) -> None:
     """Shared renderer for every analog (needle-based) gauge style, parametrized by `spec`."""
     faceRadius = radius * spec.faceRadiusRatio
     # Bezel's inner edge must reach the face radius exactly, or a gap of canvas background shows through.
-    _drawMetalBezel(canvas, cx, cy, radius, faceRadius, spec.bezelLight, spec.bezelDark, rings=spec.bezelRings)
-    effectiveDial = spec.faceColor if dialColor == "auto" else dialColor
+    _drawMetalBezel(
+        canvas, cx, cy, radius, faceRadius,
+        resolved(design.bezelLightColor, spec.bezelLight), resolved(design.bezelDarkColor, spec.bezelDark),
+        rings=spec.bezelRings,
+    )
+    effectiveDial = resolved(design.dialColor, spec.faceColor)
     canvas.create_oval(
         cx - faceRadius, cy - faceRadius, cx + faceRadius, cy + faceRadius,
         fill=effectiveDial, outline="",
     )
-    if spec.innerRingColor:
+    innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
+    if innerRingColor:
         innerRing = faceRadius * 0.97
         canvas.create_oval(
             cx - innerRing, cy - innerRing, cx + innerRing, cy + innerRing,
-            outline=spec.innerRingColor, width=1,
+            outline=innerRingColor, width=1,
         )
 
-    effectiveNeedle = spec.needleColor if needleColor == "auto" else needleColor
-    effectiveAccent = effectiveNeedle if accentColor == "auto" else accentColor
-    effectiveNumber = spec.numberColor if numberColor == "auto" else numberColor
-    effectiveFont = spec.fontFamily if fontFamily == "auto" else fontFamily
+    effectiveNeedle = resolved(design.needleColor, spec.needleColor)
+    effectiveAccent = resolved(design.accentColor, effectiveNeedle)
+    effectiveNumber = resolved(design.numberColor, spec.numberColor)
+    effectiveFont = resolved(design.fontFamily, spec.fontFamily)
     _drawTicksAndNumbers(
-        canvas, cx, cy, faceRadius, gdiMax, spec.tickColor, effectiveNumber, effectiveFont, thin=spec.thinTicks,
-        warnThreshold=warnThreshold, criticalThreshold=criticalThreshold, zoneMode=zoneMode,
-        warnColor=GAUGE_YELLOWZONE, criticalColor=GAUGE_REDZONE, accentColor=effectiveAccent,
+        canvas, cx, cy, faceRadius, gdiMax, resolved(design.tickColor, spec.tickColor), effectiveNumber,
+        effectiveFont, design, thin=spec.thinTicks, accentColor=effectiveAccent,
         angleStart=spec.angleStart, angleSweep=spec.angleSweep,
     )
 
-    canvas.create_text(
-        cx, cy - faceRadius * spec.labelYRatio,
-        text=spec.labelText, justify="center",
-        fill=effectiveNumber, font=(effectiveFont, max(int(faceRadius * spec.labelFontRatio), 7), "bold"), anchor="center",
-    )
+    if design.showLabel:
+        canvas.create_text(
+            cx, cy - faceRadius * spec.labelYRatio,
+            text=resolved(design.labelText, spec.labelText), justify="center",
+            fill=resolved(design.labelColor, effectiveNumber),
+            font=(resolved(design.labelFontFamily, effectiveFont), max(int(faceRadius * spec.labelFontRatio), 7), "bold"),
+            anchor="center",
+        )
 
     # Drawn before the needle so the needle passes in front of it, not on top.
-    canvas.create_text(
-        cx, cy + faceRadius * 0.45,
-        text=str(count),
-        fill=effectiveNumber, font=(effectiveFont, max(int(faceRadius * spec.numberFontRatio), 8), "bold"), anchor="center",
-    )
+    if design.showReadout:
+        canvas.create_text(
+            cx, cy + faceRadius * 0.45,
+            text=str(count),
+            fill=effectiveNumber, font=(effectiveFont, max(int(faceRadius * spec.numberFontRatio), 8), "bold"),
+            anchor="center",
+        )
 
     pct = min(count / gdiMax, 1.0)
     _drawNeedle(
         canvas, cx, cy, _angleFor(pct, spec.angleStart, spec.angleSweep), faceRadius * spec.needleLengthRatio,
-        needleStyle, effectiveNeedle, spec.needleTailColor, effectiveAccent, needleThickness,
+        design.needleStyle, effectiveNeedle, resolved(design.needleTailColor, spec.needleTailColor),
+        effectiveAccent, effectiveNumber, design.needleThickness,
     )
-    _drawHub(canvas, cx, cy, faceRadius, spec.hubRingColor, spec.hubCapColor, effectiveDial)
+    _drawHub(
+        canvas, cx, cy, faceRadius,
+        resolved(design.hubRingColor, spec.hubRingColor), resolved(design.hubCapColor, spec.hubCapColor), effectiveDial,
+    )
 
 
 def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfHeight: float,
-                  count: int, gdiMax: int, warnThreshold: int, criticalThreshold: int,
-                  numberColor: str, dialColor: str, needleColor: str, accentColor: str,
-                  zoneMode: str, fontFamily: str) -> None:
+                  count: int, gdiMax: int, design: GaugeDesign) -> None:
     """JDM-cluster bar tachometer: a straight horizontal bar of stacked segments that fills
     from left to right as the count rises — no arc, no needle, no curvature."""
-    effectiveDial = GAUGE_JDM_BG if dialColor == "auto" else dialColor
-    effectiveNumber = GAUGE_JDM_NUMBER if numberColor == "auto" else numberColor
-    effectiveNeedle = defaultNeedleColor("jdm") if needleColor == "auto" else needleColor
-    effectiveAccent = effectiveNeedle if accentColor == "auto" else accentColor
-    effectiveFont = "Consolas" if fontFamily == "auto" else fontFamily
+    effectiveDial = resolved(design.dialColor, styleDefault("jdm", "dialColor"))
+    effectiveNumber = resolved(design.numberColor, styleDefault("jdm", "numberColor"))
+    effectiveNeedle = resolved(design.needleColor, styleDefault("jdm", "needleColor"))
+    effectiveAccent = resolved(design.accentColor, effectiveNeedle)
+    effectiveFont = resolved(design.fontFamily, "Consolas")
+    litColor = resolved(design.litColor, styleDefault("jdm", "litColor"))
+    unlitColor = resolved(design.unlitColor, styleDefault("jdm", "unlitColor"))
     scale = min(halfWidth, halfHeight)
     canvas.create_rectangle(
         cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight, fill=effectiveDial, outline="",
     )
 
     pct = min(count / gdiMax, 1.0)
-    warnPct = warnThreshold / gdiMax if warnThreshold else None
-    criticalPct = criticalThreshold / gdiMax if criticalThreshold else None
 
     barLeft = cx - halfWidth * 0.85
     barRight = cx + halfWidth * 0.85
@@ -460,38 +477,36 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
         segLeft = barLeft + segPct0 * barWidthTotal
         segRight = barLeft + segPct1 * barWidthTotal
         if segPct0 < pct:
-            if zoneMode == "mono":
+            if design.zoneMode == "mono":
                 color = effectiveAccent
-            elif criticalPct is not None and segPct0 >= criticalPct:
-                color = GAUGE_REDZONE
-            elif warnPct is not None and segPct0 >= warnPct:
-                color = GAUGE_YELLOWZONE
             else:
-                color = GAUGE_JDM_BAR_LIT
+                color = design.zones.colorFor(segPct0 * gdiMax, safeColor=litColor)
         else:
-            color = GAUGE_JDM_BAR_UNLIT
+            color = unlitColor
         canvas.create_rectangle(segLeft + gap, barTop, segRight - gap, barBottom, fill=color, outline="")
 
-    majorStep = max(gdiMax // 9, 1)
-    labelY = barBottom + halfHeight * 0.12
-    tick = 0
-    while tick <= gdiMax:
-        tickPct = tick / gdiMax
-        labelX = barLeft + tickPct * barWidthTotal
-        canvas.create_text(
-            labelX, labelY, text=str(tick // 1000), fill=effectiveNumber,
-            font=(effectiveFont, max(int(scale * 0.16), 8), "bold"), anchor="n",
-        )
-        tick += majorStep
+    if design.showNumbers:
+        steps = design.majorSteps or JDM_MAJOR_STEPS
+        labelY = barBottom + halfHeight * 0.12
+        for step in range(steps + 1):
+            tick = gdiMax * step // steps
+            labelX = barLeft + tick / gdiMax * barWidthTotal
+            canvas.create_text(
+                labelX, labelY, text=str(tick // 1000), fill=effectiveNumber,
+                font=(effectiveFont, max(int(scale * 0.16), 8), "bold"), anchor="n",
+            )
 
-    canvas.create_text(
-        cx, cy + halfHeight * 0.55, text=str(count), fill=effectiveNumber,
-        font=(effectiveFont, max(int(scale * 0.32), 10), "bold"), anchor="center",
-    )
-    canvas.create_text(
-        cx, cy + halfHeight * 0.85, text="GDI x1000", fill=effectiveNumber,
-        font=(effectiveFont, max(int(scale * 0.11), 7)), anchor="center",
-    )
+    if design.showReadout:
+        canvas.create_text(
+            cx, cy + halfHeight * 0.55, text=str(count), fill=effectiveNumber,
+            font=(effectiveFont, max(int(scale * 0.32), 10), "bold"), anchor="center",
+        )
+    if design.showLabel:
+        canvas.create_text(
+            cx, cy + halfHeight * 0.85, text=resolved(design.labelText, "GDI x1000"),
+            fill=resolved(design.labelColor, effectiveNumber),
+            font=(resolved(design.labelFontFamily, effectiveFont), max(int(scale * 0.11), 7)), anchor="center",
+        )
 
 
 def _blendRgb(colorA: str, colorB: str, t: float) -> str:
@@ -502,25 +517,28 @@ def _blendRgb(colorA: str, colorB: str, t: float) -> str:
 
 
 def _drawTelemetryBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfHeight: float,
-                        count: int, gdiMax: int, warnThreshold: int, criticalThreshold: int,
-                        numberColor: str, dialColor: str, needleColor: str, accentColor: str,
-                        zoneMode: str, fontFamily: str) -> None:
+                        count: int, gdiMax: int, design: GaugeDesign) -> None:
     """Sim-racing telemetry HUD: a row of shift-light LEDs above a gradient bar-graph
     (cool colors at low values, warm near the redline) with a big digital readout below."""
-    effectiveDial = GAUGE_TELEMETRY_BG if dialColor == "auto" else dialColor
-    effectiveNumber = GAUGE_TELEMETRY_NUMBER if numberColor == "auto" else numberColor
-    effectiveNeedle = defaultNeedleColor("telemetry") if needleColor == "auto" else needleColor
-    effectiveAccent = effectiveNeedle if accentColor == "auto" else accentColor
-    effectiveFont = "Consolas" if fontFamily == "auto" else fontFamily
-    mono = zoneMode == "mono"
+    zones = design.zones
+    effectiveDial = resolved(design.dialColor, styleDefault("telemetry", "dialColor"))
+    effectiveNumber = resolved(design.numberColor, styleDefault("telemetry", "numberColor"))
+    effectiveNeedle = resolved(design.needleColor, styleDefault("telemetry", "needleColor"))
+    effectiveAccent = resolved(design.accentColor, effectiveNeedle)
+    effectiveFont = resolved(design.fontFamily, "Consolas")
+    gradientLow = resolved(design.gradientLowColor, styleDefault("telemetry", "gradientLowColor"))
+    gradientMid = resolved(design.gradientMidColor, styleDefault("telemetry", "gradientMidColor"))
+    gradientHigh = resolved(design.gradientHighColor, styleDefault("telemetry", "gradientHighColor"))
+    unlitColor = resolved(design.unlitColor, styleDefault("telemetry", "unlitColor"))
+    mono = design.zoneMode == "mono"
     scale = min(halfWidth, halfHeight)
     canvas.create_rectangle(
         cx - halfWidth, cy - halfHeight, cx + halfWidth, cy + halfHeight, fill=effectiveDial, outline="",
     )
 
     pct = min(count / gdiMax, 1.0)
-    warnPct = warnThreshold / gdiMax if warnThreshold else 0.6
-    criticalPct = criticalThreshold / gdiMax if criticalThreshold else 0.85
+    warnPct = zones.warnFraction(gdiMax)
+    criticalPct = zones.criticalFraction(gdiMax)
 
     # Shift-light LED row across the top, lighting up left-to-right as the value climbs.
     ledCount = 8
@@ -528,10 +546,11 @@ def _drawTelemetryBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float,
     ledRadius = scale * 0.09
     ledSpan = halfWidth * 1.7
     litLeds = round(pct * ledCount)
-    ledOnColor = effectiveAccent if mono else GAUGE_TELEMETRY_LED_ON
+    ledOnColor = effectiveAccent if mono else resolved(design.ledOnColor, styleDefault("telemetry", "ledOnColor"))
+    ledOffColor = resolved(design.ledOffColor, styleDefault("telemetry", "ledOffColor"))
     for i in range(ledCount):
         ledX = cx - ledSpan / 2 + ledSpan * (i + 0.5) / ledCount
-        color = ledOnColor if i < litLeds else GAUGE_TELEMETRY_LED_OFF
+        color = ledOnColor if i < litLeds else ledOffColor
         canvas.create_oval(
             ledX - ledRadius, ledY - ledRadius, ledX + ledRadius, ledY + ledRadius, fill=color, outline="",
         )
@@ -550,63 +569,72 @@ def _drawTelemetryBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float,
             if mono:
                 color = _blendRgb("#000000", effectiveAccent, 0.35 + 0.65 * segPct)
             elif segPct >= criticalPct:
-                color = _blendRgb(GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH, (segPct - criticalPct) / max(1 - criticalPct, 0.01))
+                color = _blendRgb(gradientMid, gradientHigh, (segPct - criticalPct) / max(1 - criticalPct, 0.01))
             elif segPct >= warnPct:
-                color = _blendRgb(GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, (segPct - warnPct) / max(criticalPct - warnPct, 0.01))
+                color = _blendRgb(gradientLow, gradientMid, (segPct - warnPct) / max(criticalPct - warnPct, 0.01))
             else:
-                color = _blendRgb(GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, segPct / max(warnPct, 0.01))
+                color = _blendRgb(gradientLow, gradientMid, segPct / max(warnPct, 0.01))
         else:
-            color = GAUGE_TELEMETRY_BAR_UNLIT
+            color = unlitColor
         x0 = barLeft + i * segWidth
         canvas.create_rectangle(x0, barBottom - barHeight, x0 + segWidth * 0.7, barBottom, fill=color, outline="")
 
-    canvas.create_text(
-        cx, cy + halfHeight * 0.42, text=str(count), fill=effectiveNumber,
-        font=(effectiveFont, max(int(scale * 0.4), 12), "bold"), anchor="center",
-    )
-    canvas.create_text(
-        cx, cy + halfHeight * 0.78, text="GDI x1000", fill=effectiveNumber,
-        font=(effectiveFont, max(int(scale * 0.11), 7)), anchor="center",
-    )
+    if design.showReadout:
+        canvas.create_text(
+            cx, cy + halfHeight * 0.42, text=str(count), fill=effectiveNumber,
+            font=(effectiveFont, max(int(scale * 0.4), 12), "bold"), anchor="center",
+        )
+    if design.showLabel:
+        canvas.create_text(
+            cx, cy + halfHeight * 0.78, text=resolved(design.labelText, "GDI x1000"),
+            fill=resolved(design.labelColor, effectiveNumber),
+            font=(resolved(design.labelFontFamily, effectiveFont), max(int(scale * 0.11), 7)), anchor="center",
+        )
 
 
 def _drawDigital(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: int, gdiMax: int,
-                   warnThreshold: int, criticalThreshold: int, dialColor: str, fontFamily: str) -> None:
+                   design: GaugeDesign) -> None:
     """Modern LCD-cluster progress ring: no needle, just a colored arc and a big digital readout."""
-    effectiveDial = GAUGE_DIGITAL_BG if dialColor == "auto" else dialColor
-    effectiveFont = "Consolas" if fontFamily == "auto" else fontFamily
+    effectiveDial = resolved(design.dialColor, styleDefault("digital", "dialColor"))
+    effectiveFont = resolved(design.fontFamily, "Consolas")
+    labelColor = resolved(design.labelColor, styleDefault("digital", "labelColor"))
     canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius, fill=effectiveDial, outline="")
 
     ringRadius = radius * 0.82
     ringWidth = radius * 0.13
-    _drawArcBand(canvas, cx, cy, ringRadius, ringWidth, 0.0, 1.0, GAUGE_DIGITAL_TRACK)
+    _drawArcBand(canvas, cx, cy, ringRadius, ringWidth, 0.0, 1.0, resolved(design.unlitColor, styleDefault("digital", "unlitColor")))
 
     pct = min(count / gdiMax, 1.0)
-    color = colorForCount(count, warnThreshold, criticalThreshold)
+    color = design.zones.colorFor(count)
     _drawArcBand(canvas, cx, cy, ringRadius, ringWidth, 0.0, max(pct, 0.006), color)
 
-    # End-of-scale reference ticks at 0 / 25 / 50 / 75 / 100 %
-    for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
-        angle = _angleFor(fraction)
-        outer = _point(cx, cy, ringRadius + ringWidth * 0.7, angle)
-        inner = _point(cx, cy, ringRadius - ringWidth * 0.7, angle)
-        canvas.create_line(*outer, *inner, width=2, fill=effectiveDial)
+    if design.showTicks:
+        # End-of-scale reference ticks at 0 / 25 / 50 / 75 / 100 %
+        for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
+            angle = _angleFor(fraction)
+            outer = _point(cx, cy, ringRadius + ringWidth * 0.7, angle)
+            inner = _point(cx, cy, ringRadius - ringWidth * 0.7, angle)
+            canvas.create_line(*outer, *inner, width=2, fill=effectiveDial)
 
-    canvas.create_text(
-        cx, cy - radius * 0.18,
-        text="GDI",
-        fill=GAUGE_DIGITAL_LABEL, font=(effectiveFont, max(int(radius * 0.09), 7), "bold"), anchor="center",
-    )
-    canvas.create_text(
-        cx, cy + radius * 0.08,
-        text=str(count),
-        fill=color, font=(effectiveFont, max(int(radius * 0.32), 10), "bold"), anchor="center",
-    )
-    canvas.create_text(
-        cx, cy + radius * 0.38,
-        text=f"x1000  ·  {count / 1000:.1f}k / {gdiMax // 1000}k",
-        fill=GAUGE_DIGITAL_LABEL, font=(effectiveFont, max(int(radius * 0.07), 7)), anchor="center",
-    )
+    labelFont = resolved(design.labelFontFamily, effectiveFont)
+    if design.showLabel:
+        canvas.create_text(
+            cx, cy - radius * 0.18,
+            text=resolved(design.labelText, "GDI"),
+            fill=labelColor, font=(labelFont, max(int(radius * 0.09), 7), "bold"), anchor="center",
+        )
+    if design.showReadout:
+        canvas.create_text(
+            cx, cy + radius * 0.08,
+            text=str(count),
+            fill=color, font=(effectiveFont, max(int(radius * 0.32), 10), "bold"), anchor="center",
+        )
+    if design.showLabel:
+        canvas.create_text(
+            cx, cy + radius * 0.38,
+            text=f"x1000  ·  {count / 1000:.1f}k / {gdiMax // 1000}k",
+            fill=labelColor, font=(labelFont, max(int(radius * 0.07), 7)), anchor="center",
+        )
 
 
 # ── Public entry point ───────────────────────────────────────────────────────────
@@ -620,11 +648,7 @@ def isRectangularStyle(gaugeStyle: str) -> bool:
     return gaugeStyle in RECTANGULAR_GAUGE_STYLES
 
 
-def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int,
-          warnThreshold: int, criticalThreshold: int, gaugeStyle: str, needleStyle: str,
-          needleColor: str = "auto", zoneMode: str = "multicolor", accentColor: str = "auto",
-          numberColor: str = "auto", dialColor: str = "auto", needleThickness: float = 1.0,
-          fontFamily: str = "auto") -> None:
+def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
     if not canvas.winfo_exists():
         return
     canvas.delete("all")
@@ -632,29 +656,20 @@ def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int,
         return
 
     cx, cy = width / 2, height / 2
+    gaugeStyle = design.gaugeStyle
 
     if gaugeStyle == "jdm":
-        _drawJdmBar(
-            canvas, cx, cy, width * 0.47, height * 0.47, count, gdiMax,
-            warnThreshold, criticalThreshold, numberColor, dialColor, needleColor, accentColor, zoneMode, fontFamily,
-        )
+        _drawJdmBar(canvas, cx, cy, width * 0.47, height * 0.47, count, gdiMax, design)
         return
     if gaugeStyle == "telemetry":
-        _drawTelemetryBar(
-            canvas, cx, cy, width * 0.47, height * 0.47, count, gdiMax,
-            warnThreshold, criticalThreshold, numberColor, dialColor, needleColor, accentColor, zoneMode, fontFamily,
-        )
+        _drawTelemetryBar(canvas, cx, cy, width * 0.47, height * 0.47, count, gdiMax, design)
         return
     # Always a perfect circle sized to the smaller dimension (never stretched into an
     # ellipse), just with a thinner margin so it fills as much of that dimension as possible.
     radius = min(width, height) * 0.47
 
     if gaugeStyle == "digital":
-        _drawDigital(canvas, cx, cy, radius, count, gdiMax, warnThreshold, criticalThreshold, dialColor, fontFamily)
+        _drawDigital(canvas, cx, cy, radius, count, gdiMax, design)
     else:
-        spec = _analogSpec(gaugeStyle)
-        _drawAnalog(
-            canvas, cx, cy, radius, count, gdiMax, warnThreshold, criticalThreshold, needleStyle,
-            needleColor, zoneMode, accentColor, numberColor, dialColor, needleThickness, fontFamily, spec,
-        )
+        _drawAnalog(canvas, cx, cy, radius, count, gdiMax, design, _analogSpec(gaugeStyle))
 
