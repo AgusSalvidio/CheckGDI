@@ -166,12 +166,15 @@ class ApplicationContext:
         return self._windowGeometry
 
     def setWindowGeometry(self, geometry: str) -> None:
+        self._windowGeometry = geometry
+        self._saveStraightToDisk("windowGeometry", geometry)
+
+    def _saveStraightToDisk(self, key: str, value) -> None:
         """Persisted independently of the edit session/profiles, always straight to disk,
         merged on top of whatever is currently saved there (not the in-memory state) so an
-        in-progress, uncommitted settings edit never leaks to disk via a window resize."""
-        self._windowGeometry = geometry
+        in-progress, uncommitted settings edit never leaks to disk."""
         onDisk = self._settingsStore.load()
-        onDisk["windowGeometry"] = geometry
+        onDisk[key] = value
         self._settingsStore.save(onDisk)
 
     def gaugeStyle(self) -> str:
