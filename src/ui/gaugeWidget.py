@@ -96,6 +96,15 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
 
 
+def _drawFaceCut(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, cut: float, color: str,
+                  steps: int = 40) -> None:
+    """Covers the lower part of the face, under a straight chord, with the bezel color."""
+    edge = math.asin(max(-1.0, min(cut, 1.0)))
+    angles = [math.degrees(edge) + (180 - 2 * math.degrees(edge)) * i / steps for i in range(steps + 1)]
+    points = [_point(cx, cy, faceRadius, angle) for angle in angles]
+    canvas.create_polygon(*[coord for point in points for coord in point], fill=color, outline="")
+
+
 def _drawGlow(canvas: tk.Canvas, cx: float, cy: float, radius: float, glowColor: str, faceColor: str) -> None:
     """tkinter has no gradients or transparency, so the glow is concentric discs that go from the face
     color at the edge to the glow color at the center, like the metal bezel."""
@@ -316,6 +325,10 @@ class AnalogGaugeSpec:
     # Soft light behind the scale, strongest at the center; None = no glow. Radius as a ratio of the face.
     glowColor: str | None = None
     glowRadiusRatio: float = 0.9
+    # Where a straight chord cuts the bottom of the face, as a ratio of the face radius below the center;
+    # what lies under the chord shows the bezel. None = a whole round face.
+    faceCut: float | None = None
+    readoutYRatio: float = 0.45  # vertical position of the readout, as a ratio of the face radius below the center
 
 
 ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
@@ -436,6 +449,8 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
     glowColor = design.glowColor if design.glowColor != "auto" else spec.glowColor
     if glowColor and design.showGlow:
         _drawGlow(canvas, cx, cy, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
+    if spec.faceCut is not None:
+        _drawFaceCut(canvas, cx, cy, faceRadius, spec.faceCut, resolved(design.bezelDarkColor, spec.bezelDark))
     innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
     if innerRingColor:
         innerRing = faceRadius * 0.97
@@ -470,7 +485,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
     # Drawn before the needle so the needle passes in front of it, not on top.
     if design.showReadout:
         canvas.create_text(
-            cx, cy + faceRadius * 0.45,
+            cx, cy + faceRadius * spec.readoutYRatio,
             text=str(count),
             fill=effectiveNumber, font=(effectiveFont, max(int(faceRadius * spec.numberFontRatio), 8), "bold"),
             anchor="center",
