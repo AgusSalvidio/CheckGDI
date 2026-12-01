@@ -180,6 +180,10 @@ class SettingsDialog:
             vistaFrame = tk.Frame(content, bg=BG_DARK)
             self._sectionTitle(vistaFrame, "Vista")
             addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
+            addCheckRow(
+                vistaFrame, "Recordar ventanas sueltas al abrir", self._context.rememberDetached,
+                self._context.setRememberDetached, lambda: None,
+            )
 
             perfilesFrame = tk.Frame(content, bg=BG_DARK)
             self._buildProfilesTab(perfilesFrame)
