@@ -3,6 +3,7 @@ import unittest
 
 from src.applicationContext import ApplicationContext
 from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MAX
+from src.core.process import Process
 from src.core.zones import Zones
 
 
@@ -24,10 +25,11 @@ class InMemorySettingsStore:
 class RecordingProcessManager:
     def __init__(self):
         self.namesAsked = None
+        self.running = []
 
     def processesNamed(self, names):
         self.namesAsked = names
-        return []
+        return list(self.running)
 
     def gdiCountFor(self, process):
         return 42
@@ -223,6 +225,63 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual("300x300+10+10", self.store.stored["windowGeometry"])
         self.assertNotIn("profiles", self.store.stored)
+
+    # ── Process names ─────────────────────────────────────────────────────────
+
+    def testARenamedProcessIsShownWithItsName(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10, description="ABT Client")
+
+        self.assertEqual("ABT Client", context.displayNameFor(abt))
+        context.renameProcess(abt, "Caja 1")
+
+        self.assertEqual("Caja 1", context.displayNameFor(abt))
+
+    def testTheLastNameOfEachExecutableIsSavedStraightToDisk(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
+
+        self.assertEqual({"abt.exe": "Caja 1"}, self.store.stored["processLabels"])
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testSavingTheProfilesKeepsTheSavedNames(self):
+        context = self.contextWith()
+        context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
+
+        context.setGaugeStyle("jdm")
+
+        self.assertEqual({"abt.exe": "Caja 1"}, self.store.stored["processLabels"])
+
+    def testASavedNameIsSuggestedToANewInstanceAfterARestart(self):
+        context = self.contextWith(stored={"processLabels": {"abt.exe": "Caja 1"}})
+        newInstance = Process.composedOf(name="abt.exe", pid=77)
+
+        self.assertEqual("Caja 1", context.suggestedNameFor(newInstance))
+        context.acceptSuggestedName(newInstance)
+
+        self.assertEqual("Caja 1", context.displayNameFor(newInstance))
+        self.assertIsNone(context.suggestedNameFor(newInstance))
+
+    def testASettingsFileWithoutNamesLoadsFine(self):
+        context = self.contextWith(stored={"viewStyle": "gauge"})
+
+        self.assertIsNone(context.suggestedNameFor(Process.composedOf(name="abt.exe", pid=1)))
+
+    def testTheNameOfAProcessThatIsNoLongerRunningIsForgotten(self):
+        context = self.contextWith()
+        gone = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [gone]
+        context.loadedProcesses()
+        context.renameProcess(gone, "Caja 1")
+
+        self.processManager.running = []
+        context.loadedProcesses()
+
+        self.assertEqual("abt.exe", context.displayNameFor(gone))
+        self.assertEqual("Caja 1", context.suggestedNameFor(gone))
 
     # ── Delegation ────────────────────────────────────────────────────────────
 

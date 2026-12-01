@@ -5,6 +5,7 @@ from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
+from src.core.processLabels import ProcessLabels
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 
@@ -26,6 +27,7 @@ class ApplicationContext:
         saved = self._settingsStore.load()
         self._viewStyle = saved.get("viewStyle", self._configManager.viewStyle())
         self._windowGeometry = saved.get("windowGeometry")
+        self._processLabels = ProcessLabels.fromDict(saved.get("processLabels"))
 
         # A profile is a saved design. Filling it from the environment design backfills anything
         # added after the profile was saved, so older settings files keep loading.
@@ -76,6 +78,7 @@ class ApplicationContext:
             "viewStyle": self._viewStyle,
             "activeProfile": self._activeProfile,
             "profiles": self._profiles,
+            "processLabels": self._processLabels.toDict(),
         })
 
     # ── Edit session (save/cancel workflow for the settings dialog) ─────────────
@@ -114,10 +117,31 @@ class ApplicationContext:
     # ── Processes ─────────────────────────────────────────────────────────────
 
     def loadedProcesses(self) -> list[Process]:
-        return self._processManager.processesNamed(self._configManager.processNames())
+        processes = self._processManager.processesNamed(self._configManager.processNames())
+        self._processLabels.keepOnly(processes)
+        return processes
 
     def gdiCountFor(self, process: Process) -> int | None:
         return self._processManager.gdiCountFor(process)
+
+    # ── Process names ─────────────────────────────────────────────────────────
+
+    def displayNameFor(self, process: Process) -> str:
+        return self._processLabels.displayNameFor(process)
+
+    def renameProcess(self, process: Process, name: str) -> None:
+        self._processLabels.rename(process, name)
+        self._saveLabels()
+
+    def suggestedNameFor(self, process: Process) -> str | None:
+        return self._processLabels.suggestionFor(process)
+
+    def acceptSuggestedName(self, process: Process) -> None:
+        self._processLabels.acceptSuggestion(process)
+        self._saveLabels()
+
+    def _saveLabels(self) -> None:
+        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
 
     # ── Thresholds ────────────────────────────────────────────────────────────
 
