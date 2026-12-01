@@ -146,6 +146,9 @@ class ApplicationContext(DesignAccess):
     def displayNameFor(self, process: Process) -> str:
         return self._processLabels.displayNameFor(process)
 
+    def nameOf(self, process: Process) -> str | None:
+        return self._processLabels.nameFor(process)
+
     def windowTitleFor(self, processes: list[Process]) -> str:
         """A window showing exactly one named process is titled with that name (it shows in the taskbar
         and Alt-Tab); any other window keeps the app name."""

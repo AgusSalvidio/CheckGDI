@@ -233,9 +233,11 @@ class ApplicationContextTest(unittest.TestCase):
         abt = Process.composedOf(name="abt.exe", pid=10, description="ABT Client")
 
         self.assertEqual("ABT Client", context.displayNameFor(abt))
+        self.assertIsNone(context.nameOf(abt))
         context.renameProcess(abt, "Caja 1")
 
         self.assertEqual("Caja 1", context.displayNameFor(abt))
+        self.assertEqual("Caja 1", context.nameOf(abt))
 
     def testTheLastNameOfEachExecutableIsSavedStraightToDisk(self):
         context = self.contextWith()
