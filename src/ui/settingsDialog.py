@@ -1,21 +1,27 @@
 """Owns the "Visual settings" popup window: a compact left-nav / right-content layout
-with tabs (Vista, Perfiles, Diseño, Aguja, Zonas, Pruebas). Kept separate from
-MonitorWindow so the main window class only has to deal with orchestration, not the
-whole settings-UI tree."""
+with tabs (Vista, Perfiles, Diseño, Aguja, Zonas, Escala y textos, Barras y LEDs, Tarjetas,
+Pruebas). Kept separate from MonitorWindow so the main window class only has to deal with
+orchestration, not the whole settings-UI tree."""
 
 import tkinter as tk
 from typing import Callable
 
+from src.core.gaugeDesign import clampedMajorSteps, MAJOR_STEPS_MAX
 from src.ui.palette import BG_DARK, BG_CARD, BAR_BG, FG_HEADER, FG_MUTED, COLOR_RED
-from src.ui.widgets import addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow
+from src.ui.widgets import (
+    addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow, addNumberRow, addTextRow, addCheckRow,
+)
 from src.ui import gaugeColors
 
 FIXED_SIM_RESOLUTION = 10
 
 NAV_WIDTH = 128
-CONTENT_WIDTH = 300
+CONTENT_WIDTH = 330
 POPUP_HEIGHT = 420
 SIDE_GAP = 14
+
+# Tabs that only make sense for the gauge view; "tarjetas" also styles the bar cards.
+GAUGE_TABS = ("perfiles", "diseno", "aguja", "zonas", "escala", "barras")
 
 
 class SettingsDialog:
@@ -150,9 +156,9 @@ class SettingsDialog:
 
         def updateGaugeTabsState() -> None:
             state = "normal" if gaugeTabsEnabled() else "disabled"
-            for key in ("perfiles", "diseno", "aguja", "zonas"):
+            for key in GAUGE_TABS:
                 self._navButtons[key].configure(state=state)
-            if not gaugeTabsEnabled() and self._activeTab in ("perfiles", "diseno", "aguja", "zonas"):
+            if not gaugeTabsEnabled() and self._activeTab in GAUGE_TABS:
                 self._showTab("vista")
 
         def applyView() -> None:
@@ -162,7 +168,8 @@ class SettingsDialog:
 
         def applyGauge() -> None:
             context.setGaugeStyle(gaugeVar.get())
-            self._onChange()
+            # The "auto" swatches show the style's own colors, so they have to be redrawn.
+            self.reopen()
 
         def applyNeedle() -> None:
             context.setNeedleStyle(needleVar.get())
@@ -191,17 +198,13 @@ class SettingsDialog:
             ),
             applyGauge,
         )
-        addColorPickerRow(
-            disenoFrame, "Dial", lambda: gaugeColors.resolvedDialColor(context),
-            context.dialColor, context.setDialColor, self._onChange, popup,
-        )
-        addColorPickerRow(
-            disenoFrame, "Números", lambda: gaugeColors.resolvedNumberColor(context),
-            context.numberColor, context.setNumberColor, self._onChange, popup,
-        )
-        addFontPickerRow(
-            disenoFrame, "Fuente", context.fontFamily, context.setFontFamily, self._onChange,
-        )
+        self._colorRow(disenoFrame, "Dial", "dialColor")
+        self._colorRow(disenoFrame, "Números", "numberColor")
+        self._fontRow(disenoFrame, "Fuente", "fontFamily")
+        self._colorRow(disenoFrame, "Marcas", "tickColor")
+        self._colorRow(disenoFrame, "Bisel claro", "bezelLightColor")
+        self._colorRow(disenoFrame, "Bisel oscuro", "bezelDarkColor")
+        self._colorRow(disenoFrame, "Anillo interior", "innerRingColor")
 
         agujaFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(agujaFrame, "Aguja")
@@ -210,38 +213,128 @@ class SettingsDialog:
             (("classic", "Clásica"), ("sport", "Deportiva"), ("twin", "Doble riel"), ("line", "Línea"), ("slim", "Fina (moto)")),
             applyNeedle,
         )
-        addColorPickerRow(
-            agujaFrame, "Color", lambda: gaugeColors.resolvedNeedleColor(context),
-            context.needleColor, context.setNeedleColor, self._onChange, popup,
-        )
+        self._colorRow(agujaFrame, "Color", "needleColor")
+        self._colorRow(agujaFrame, "Cola", "needleTailColor")
+        self._colorRow(agujaFrame, "Cubo (aro)", "hubRingColor")
+        self._colorRow(agujaFrame, "Cubo (tapa)", "hubCapColor")
         addSliderRow(agujaFrame, "Grosor", context.needleThickness, context.setNeedleThickness, self._onChange)
 
         zonasFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(zonasFrame, "Zonas de color")
         addDropdown(zonasFrame, zoneVar, (("multicolor", "Multicolor"), ("mono", "Monocromo")), applyZoneMode)
-        addColorPickerRow(
-            zonasFrame, "Acento monocromo", lambda: gaugeColors.resolvedAccentColor(context),
-            context.accentColor, context.setAccentColor, self._onChange, popup,
-        )
+        self._buildZoneRows(zonasFrame)
+
+        escalaFrame = tk.Frame(content, bg=BG_DARK)
+        self._buildScaleTab(escalaFrame)
+
+        barrasFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(barrasFrame, "Barras, LEDs y anillo")
+        for title, field in (
+            ("Segmento activo", "litColor"), ("Apagado / pista", "unlitColor"), ("LED encendido", "ledOnColor"),
+            ("LED apagado", "ledOffColor"), ("Degradé bajo", "gradientLowColor"),
+            ("Degradé medio", "gradientMidColor"), ("Degradé alto", "gradientHighColor"),
+        ):
+            self._colorRow(barrasFrame, title, field)
+
+        tarjetasFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(tarjetasFrame, "Tarjetas y barras")
+        for title, field in (
+            ("Fondo", "cardColor"), ("Texto", "cardTextColor"), ("Texto tenue", "cardMutedColor"),
+            ("Pista de barra", "barTrackColor"), ("Porcentaje", "percentageColor"),
+            ("Sombra porcent.", "percentageShadowColor"),
+        ):
+            self._colorRow(tarjetasFrame, title, field)
+        self._fontRow(tarjetasFrame, "Fuente", "cardFontFamily")
 
         pruebasFrame = tk.Frame(content, bg=BG_DARK)
         self._buildTestsTab(pruebasFrame)
 
         self._tabFrames = {
             "vista": vistaFrame, "perfiles": perfilesFrame, "diseno": disenoFrame,
-            "aguja": agujaFrame, "zonas": zonasFrame, "pruebas": pruebasFrame,
+            "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame, "barras": barrasFrame,
+            "tarjetas": tarjetasFrame, "pruebas": pruebasFrame,
         }
 
         for key, label in (
             ("vista", "Vista"), ("perfiles", "Perfiles"), ("diseno", "Diseño"),
-            ("aguja", "Aguja"), ("zonas", "Zonas"), ("pruebas", "Pruebas"),
+            ("aguja", "Aguja"), ("zonas", "Zonas"), ("escala", "Escala y textos"),
+            ("barras", "Barras y LEDs"), ("tarjetas", "Tarjetas"), ("pruebas", "Pruebas"),
         ):
             self._addNavButton(nav, key, label)
 
         updateGaugeTabsState()
-        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab == "vista" else "vista")
+        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else "vista")
 
         self._positionBesideOwner(popup)
+
+    def _setDesignValue(self, field: str, value) -> None:
+        self._context.setDesign(self._context.design().replacing(**{field: value}))
+
+    def _colorRow(self, parent: tk.Frame, title: str, field: str) -> None:
+        context = self._context
+        addColorPickerRow(
+            parent, title, lambda: gaugeColors.resolvedColor(context, field),
+            lambda: getattr(context.design(), field), lambda value: self._setDesignValue(field, value),
+            self._onChange, self._window,
+        )
+
+    def _fontRow(self, parent: tk.Frame, title: str, field: str) -> None:
+        context = self._context
+        addFontPickerRow(
+            parent, title, lambda: getattr(context.design(), field),
+            lambda value: self._setDesignValue(field, value), self._onChange,
+        )
+
+    def _buildZoneRows(self, parent: tk.Frame) -> None:
+        context = self._context
+
+        def setThreshold(field: str, value: int) -> None:
+            context.setZones(context.zones().replacing(**{field: value}))
+
+        def setZoneColor(field: str, value: str) -> None:
+            chosen = getattr(context.defaultZones(), field) if value == "auto" else value
+            context.setZones(context.zones().replacing(**{field: chosen}))
+
+        self._colorRow(parent, "Acento mono", "accentColor")
+        for title, field in (("Amarillo desde", "warnThreshold"), ("Rojo desde", "criticalThreshold")):
+            addNumberRow(
+                parent, title, lambda f=field: getattr(context.zones(), f),
+                lambda value, f=field: setThreshold(f, value), self._onChange, 0, context.gdiMax(),
+            )
+        for title, field in (("Zona segura", "safeColor"), ("Zona amarilla", "warnColor"), ("Zona roja", "criticalColor")):
+            addColorPickerRow(
+                parent, title, lambda f=field: getattr(context.zones(), f), lambda f=field: getattr(context.zones(), f),
+                lambda value, f=field: setZoneColor(f, value), self._onChange, self._window,
+            )
+
+    def _buildScaleTab(self, parent: tk.Frame) -> None:
+        context = self._context
+        self._sectionTitle(parent, "Escala y textos")
+
+        def setLabelText(text: str) -> None:
+            text = text.strip().replace("\\n", "\n")
+            self._setDesignValue("labelText", text or "auto")
+
+        def labelTextForEditing() -> str:
+            text = context.design().labelText
+            return "" if text == "auto" else text.replace("\n", "\\n")
+
+        addTextRow(parent, "Texto etiqueta", labelTextForEditing, setLabelText, self._onChange)
+        self._fontRow(parent, "Fuente etiqueta", "labelFontFamily")
+        self._colorRow(parent, "Color etiqueta", "labelColor")
+        addNumberRow(
+            parent, "Pasos (0=auto)", lambda: context.design().majorSteps,
+            lambda value: self._setDesignValue("majorSteps", clampedMajorSteps(value)), self._onChange,
+            0, MAJOR_STEPS_MAX,
+        )
+        for title, field in (
+            ("Mostrar marcas", "showTicks"), ("Mostrar números", "showNumbers"),
+            ("Mostrar etiqueta", "showLabel"), ("Mostrar lectura", "showReadout"),
+        ):
+            addCheckRow(
+                parent, title, lambda f=field: getattr(context.design(), f),
+                lambda value, f=field: self._setDesignValue(f, value), self._onChange,
+            )
 
     def _sectionTitle(self, parent: tk.Frame, title: str) -> None:
         tk.Label(

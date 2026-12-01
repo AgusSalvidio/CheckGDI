@@ -1,11 +1,45 @@
 import os
 from dotenv import load_dotenv
 
-from src.core.gaugeDesign import GaugeDesign
+from src.core.gaugeDesign import GaugeDesign, clampedMajorSteps
 from src.core.zones import Zones
 
 NEEDLE_THICKNESS_MIN = 0.5
 NEEDLE_THICKNESS_MAX = 3.0
+
+SWITCH_KEYS = {
+    "showTicks": "GAUGE_SHOW_TICKS",
+    "showNumbers": "GAUGE_SHOW_NUMBERS",
+    "showLabel": "GAUGE_SHOW_LABEL",
+    "showReadout": "GAUGE_SHOW_READOUT",
+}
+
+# Design values that are "auto" (the gauge style's own) unless the environment sets them.
+AUTO_DESIGN_KEYS = {
+    "bezelLightColor": "GAUGE_BEZEL_LIGHT_COLOR",
+    "bezelDarkColor": "GAUGE_BEZEL_DARK_COLOR",
+    "tickColor": "GAUGE_TICK_COLOR",
+    "hubRingColor": "GAUGE_HUB_RING_COLOR",
+    "hubCapColor": "GAUGE_HUB_CAP_COLOR",
+    "needleTailColor": "GAUGE_NEEDLE_TAIL_COLOR",
+    "innerRingColor": "GAUGE_INNER_RING_COLOR",
+    "labelColor": "GAUGE_LABEL_COLOR",
+    "litColor": "GAUGE_LIT_COLOR",
+    "unlitColor": "GAUGE_UNLIT_COLOR",
+    "ledOnColor": "GAUGE_LED_ON_COLOR",
+    "ledOffColor": "GAUGE_LED_OFF_COLOR",
+    "gradientLowColor": "GAUGE_GRADIENT_LOW_COLOR",
+    "gradientMidColor": "GAUGE_GRADIENT_MID_COLOR",
+    "gradientHighColor": "GAUGE_GRADIENT_HIGH_COLOR",
+    "labelFontFamily": "GAUGE_LABEL_FONT_FAMILY",
+    "cardColor": "GAUGE_CARD_COLOR",
+    "cardTextColor": "GAUGE_CARD_TEXT_COLOR",
+    "cardMutedColor": "GAUGE_CARD_MUTED_COLOR",
+    "cardFontFamily": "GAUGE_CARD_FONT_FAMILY",
+    "barTrackColor": "GAUGE_BAR_TRACK_COLOR",
+    "percentageColor": "GAUGE_PERCENTAGE_COLOR",
+    "percentageShadowColor": "GAUGE_PERCENTAGE_SHADOW_COLOR",
+}
 
 
 class ConfigManager:
@@ -108,11 +142,22 @@ class ConfigManager:
     def needleThickness(self) -> float:
         return self._float("NEEDLE_THICKNESS", 1.0, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX)
 
+    def majorSteps(self) -> int:
+        """Number of major divisions of the scale; 0 keeps the style's own."""
+        try:
+            steps = int(self._environment.get("GAUGE_MAJOR_STEPS", "0").strip())
+        except ValueError:
+            return 0
+        return clampedMajorSteps(steps)
+
     def gaugeDesign(self) -> GaugeDesign:
         return GaugeDesign(
             gaugeStyle=self.gaugeStyle(), needleStyle=self.needleStyle(), needleColor=self.needleColor(),
             zoneMode=self.zoneMode(), accentColor=self.accentColor(), numberColor=self.numberColor(),
             dialColor=self.dialColor(), needleThickness=self.needleThickness(), fontFamily=self.fontFamily(),
-            zones=self.zones(), bezelLightColor=self._str("GAUGE_BEZEL_LIGHT_COLOR", "auto"),
-            bezelDarkColor=self._str("GAUGE_BEZEL_DARK_COLOR", "auto"), tickColor=self._str("GAUGE_TICK_COLOR", "auto"),
+            zones=self.zones(),
+            labelText=self._environment.get("GAUGE_LABEL_TEXT", "auto").strip().replace("\\n", "\n"),
+            majorSteps=self.majorSteps(),
+            **{switch: self._bool(key, True) for switch, key in SWITCH_KEYS.items()},
+            **{field: self._str(key, "auto") for field, key in AUTO_DESIGN_KEYS.items()},
         )

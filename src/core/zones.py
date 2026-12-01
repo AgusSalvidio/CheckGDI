@@ -1,4 +1,4 @@
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,9 @@ class Zones:
     def __post_init__(self):
         if self.warnThreshold < 0 or self.warnThreshold > self.criticalThreshold:
             raise ValueError("Thresholds must satisfy 0 <= warn <= critical")
+
+    def replacing(self, **changes) -> "Zones":
+        return replace(self, **changes)
 
     def colorFor(self, value: float, safeColor: str | None = None) -> str:
         if value >= self.criticalThreshold:

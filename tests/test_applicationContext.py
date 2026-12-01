@@ -316,6 +316,30 @@ class ApplicationContextTest(unittest.TestCase):
         self.assertEqual(("#303030", "retro"), (saved["bezelDarkColor"], saved["gaugeStyle"]))
         self.assertEqual("retro", context.gaugeStyle())
 
+    def testTheDefaultZonesIgnoreWhatTheProfileChangedAndComeFromTheEnvironment(self):
+        context = self.contextWith(GDI_WARN_THRESHOLD="500", GDI_CRITICAL_THRESHOLD="900")
+
+        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+
+        self.assertEqual(500, context.defaultZones().warnThreshold)
+        self.assertEqual(900, context.defaultZones().criticalThreshold)
+
+    def testEveryNewDesignValueSurvivesASaveAndReload(self):
+        context = self.contextWith()
+        changed = context.design().replacing(
+            hubRingColor="#111111", labelText="Handles", majorSteps=5, showTicks=False, cardColor="#222222",
+        )
+
+        context.setDesign(changed)
+
+        self.assertEqual(changed, self.reloadedFrom(self.store).design())
+
+    def reloadedFrom(self, store):
+        return ApplicationContext(
+            processManager=RecordingProcessManager(), configManager=ConfigManager(environment={}),
+            notifier=RecordingNotifier(), settingsStore=store,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

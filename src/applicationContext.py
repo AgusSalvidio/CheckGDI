@@ -232,6 +232,10 @@ class ApplicationContext:
     def zones(self) -> Zones:
         return self._design.zones
 
+    def defaultZones(self) -> Zones:
+        """The zones a profile starts from: the environment's, whatever the profile changed since."""
+        return self._defaultDesign.zones
+
     def setZones(self, zones: Zones) -> None:
         self._setField("zones", zones)
 

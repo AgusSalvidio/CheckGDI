@@ -1,6 +1,6 @@
 import unittest
 
-from src.core.gaugeDesign import GaugeDesign
+from src.core.gaugeDesign import GaugeDesign, clampedMajorSteps, MAJOR_STEPS_MIN, MAJOR_STEPS_MAX
 from src.core.zones import Zones
 
 ZONES = Zones(100, 300, "#00ff00", "#ffff00", "#ff0000")
@@ -45,6 +45,12 @@ class GaugeDesignTest(unittest.TestCase):
 
     def testUnknownSavedValuesAreIgnored(self):
         self.assertEqual(design(), GaugeDesign.fromDict({"somethingNew": 1}, design()))
+
+    def testTheNumberOfStepsIsKeptInARangeThatCanBeDrawn(self):
+        self.assertEqual(0, clampedMajorSteps(0))
+        self.assertEqual(MAJOR_STEPS_MIN, clampedMajorSteps(1))
+        self.assertEqual(MAJOR_STEPS_MAX, clampedMajorSteps(500))
+        self.assertEqual(MAJOR_STEPS_MIN, GaugeDesign.fromDict({"majorSteps": 1}, design()).majorSteps)
 
     def testChangingAValueGivesANewDesignAndKeepsTheRest(self):
         original = design()

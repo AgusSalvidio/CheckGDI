@@ -7,6 +7,8 @@ from typing import Callable, Iterable
 
 from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER, FG_MUTED
 
+ROW_LABEL_WIDTH = 15
+
 # Curated shortlist of fonts that read well at small dashboard sizes and ship with Windows,
 # so the picker doesn't have to enumerate every font installed on the machine.
 FONT_CHOICES = (
@@ -93,22 +95,21 @@ def addDropdown(parent: tk.Widget, variable: tk.Variable, options: Iterable[tupl
 def addColorPickerRow(parent: tk.Widget, title: str, resolve: Callable[[], str],
                        getRaw: Callable[[], str], setRaw: Callable[[str], None],
                        onChange: Callable[[], None], dialogOwner: tk.Misc) -> None:
-    tk.Label(
-        parent, text=title, bg=BG_DARK, fg=FG_HEADER,
-        font=("Consolas", 9), anchor="w", padx=16,
-    ).pack(fill="x", pady=(6, 2))
-
     row = tk.Frame(parent, bg=BG_DARK)
-    row.pack(fill="x", padx=16)
+    row.pack(fill="x", padx=16, pady=3)
+
+    tk.Label(
+        row, text=title, bg=BG_DARK, fg=FG_HEADER, font=("Consolas", 9), anchor="w", width=ROW_LABEL_WIDTH,
+    ).pack(side="left")
 
     swatch = tk.Label(row, text="  ", bg=resolve(), relief="solid", borderwidth=1, width=3)
-    swatch.pack(side="left", padx=(0, 8))
+    swatch.pack(side="left", padx=(0, 6))
 
     def pick() -> None:
         picked = colorchooser.askcolor(color=resolve(), parent=dialogOwner, title=title)
         if picked and picked[1]:
             setRaw(picked[1])
-            swatch.configure(bg=picked[1])
+            swatch.configure(bg=resolve())
             onChange()
 
     def reset() -> None:
@@ -117,15 +118,81 @@ def addColorPickerRow(parent: tk.Widget, title: str, resolve: Callable[[], str],
         onChange()
 
     tk.Button(
-        row, text="Elegir…", command=pick, bg=BG_CARD, fg=FG_HEADER,
+        row, text="Elegir", command=pick, bg=BG_CARD, fg=FG_HEADER,
         activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
-        relief="flat", padx=8,
-    ).pack(side="left", padx=(0, 6))
+        relief="flat", padx=6,
+    ).pack(side="left", padx=(0, 4))
     tk.Button(
         row, text="Auto", command=reset, bg=BG_CARD, fg=FG_HEADER,
         activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
-        relief="flat", padx=8,
+        relief="flat", padx=6,
     ).pack(side="left")
+
+
+def addNumberRow(parent: tk.Widget, title: str, getValue: Callable[[], int],
+                  setValue: Callable[[int], None], onChange: Callable[[], None], lo: int, hi: int) -> None:
+    """An integer field. `setValue` may refuse a value with a ValueError; the field then shows the current one."""
+    row = tk.Frame(parent, bg=BG_DARK)
+    row.pack(fill="x", padx=16, pady=3)
+    tk.Label(
+        row, text=title, bg=BG_DARK, fg=FG_HEADER, font=("Consolas", 9), anchor="w", width=ROW_LABEL_WIDTH,
+    ).pack(side="left")
+
+    var = tk.StringVar(value=str(getValue()))
+
+    def apply(_event=None) -> None:
+        try:
+            setValue(int(var.get()))
+        except ValueError:
+            pass
+        var.set(str(getValue()))
+        onChange()
+
+    spinbox = tk.Spinbox(
+        row, from_=lo, to=hi, textvariable=var, command=apply, width=8, bg=BG_CARD, fg=FG_HEADER,
+        insertbackground=FG_HEADER, buttonbackground=BG_CARD, relief="flat", font=("Consolas", 9),
+    )
+    spinbox.pack(side="left")
+    spinbox.bind("<Return>", apply)
+    spinbox.bind("<FocusOut>", apply)
+
+
+def addTextRow(parent: tk.Widget, title: str, getValue: Callable[[], str],
+                setValue: Callable[[str], None], onChange: Callable[[], None]) -> None:
+    row = tk.Frame(parent, bg=BG_DARK)
+    row.pack(fill="x", padx=16, pady=3)
+    tk.Label(
+        row, text=title, bg=BG_DARK, fg=FG_HEADER, font=("Consolas", 9), anchor="w", width=ROW_LABEL_WIDTH,
+    ).pack(side="left")
+
+    var = tk.StringVar(value=getValue())
+
+    def apply(_event=None) -> None:
+        setValue(var.get())
+        onChange()
+
+    entry = tk.Entry(
+        row, textvariable=var, bg=BG_CARD, fg=FG_HEADER, insertbackground=FG_HEADER,
+        relief="flat", font=("Consolas", 9),
+    )
+    entry.pack(side="left", fill="x", expand=True)
+    entry.bind("<Return>", apply)
+    entry.bind("<FocusOut>", apply)
+
+
+def addCheckRow(parent: tk.Widget, title: str, getValue: Callable[[], bool],
+                 setValue: Callable[[bool], None], onChange: Callable[[], None]) -> None:
+    var = tk.BooleanVar(value=getValue())
+
+    def apply() -> None:
+        setValue(var.get())
+        onChange()
+
+    tk.Checkbutton(
+        parent, text=title, variable=var, command=apply, bg=BG_DARK, fg=FG_HEADER, selectcolor=BG_CARD,
+        activebackground=BG_DARK, activeforeground=FG_HEADER, font=("Consolas", 9), anchor="w", padx=16,
+        highlightthickness=0,
+    ).pack(fill="x")
 
 
 def addSliderRow(parent: tk.Widget, title: str, getValue: Callable[[], float],
@@ -154,25 +221,24 @@ def addSliderRow(parent: tk.Widget, title: str, getValue: Callable[[], float],
 
 def addFontPickerRow(parent: tk.Widget, title: str, getRaw: Callable[[], str],
                       setRaw: Callable[[str], None], onChange: Callable[[], None]) -> None:
+    row = tk.Frame(parent, bg=BG_DARK)
+    row.pack(fill="x", padx=16, pady=3)
     tk.Label(
-        parent, text=title, bg=BG_DARK, fg=FG_HEADER,
-        font=("Consolas", 9), anchor="w", padx=16,
-    ).pack(fill="x", pady=(6, 2))
+        row, text=title, bg=BG_DARK, fg=FG_HEADER, font=("Consolas", 9), anchor="w", width=ROW_LABEL_WIDTH,
+    ).pack(side="left")
 
     labelByValue = dict(FONT_CHOICES)
     valueByLabel = {label: value for value, label in FONT_CHOICES}
-    selectedLabel = tk.StringVar(value=labelByValue.get(getRaw(), labelByValue["auto"]))
+    selectedLabel = tk.StringVar(value=labelByValue.get(getRaw(), getRaw()))
 
     def onPick(pickedLabel: str) -> None:
         setRaw(valueByLabel[pickedLabel])
         onChange()
 
-    row = tk.Frame(parent, bg=BG_DARK)
-    row.pack(fill="x", padx=16)
     menu = tk.OptionMenu(row, selectedLabel, *[label for _, label in FONT_CHOICES], command=onPick)
     menu.configure(
         bg=BG_CARD, fg=FG_HEADER, activebackground=BG_CARD, activeforeground=FG_HEADER,
         font=("Consolas", 9), relief="flat", highlightthickness=0, anchor="w",
     )
     menu["menu"].configure(bg=BG_CARD, fg=FG_HEADER, font=("Consolas", 9))
-    menu.pack(fill="x")
+    menu.pack(side="left", fill="x", expand=True)

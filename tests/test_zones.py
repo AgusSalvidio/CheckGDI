@@ -45,6 +45,15 @@ class ZonesValidationTest(unittest.TestCase):
     def testEqualThresholdsAreAllowedAndCriticalWins(self):
         self.assertEqual(CRITICAL, zones(200, 200).colorFor(200))
 
+    def testReplacingAValueKeepsTheRest(self):
+        changed = zones().replacing(warnThreshold=150, warnColor="#abcdef")
+
+        self.assertEqual(Zones(150, 300, SAFE, "#abcdef", CRITICAL), changed)
+
+    def testReplacingWithInvalidThresholdsIsRejected(self):
+        with self.assertRaises(ValueError):
+            zones().replacing(warnThreshold=500)
+
 
 class ZonesFractionTest(unittest.TestCase):
     def testThresholdsAsFractionsOfTheScale(self):
