@@ -1,11 +1,12 @@
 import copy
 
 from src.core.processManager import ProcessManager
-from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
+from src.config.configManager import ConfigManager
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
 from src.core.process import Process
 from src.core.processLabels import ProcessLabels
+from src.core.designAccess import DesignAccess
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
 
@@ -18,7 +19,7 @@ def _defaultNotifier():
     return Notifier()
 
 
-class ApplicationContext:
+class ApplicationContext(DesignAccess):
     def __init__(self, processManager=None, configManager=None, notifier=None, settingsStore=None):
         self._processManager = processManager or ProcessManager()
         self._configManager = configManager or ConfigManager()
@@ -58,12 +59,6 @@ class ApplicationContext:
 
     def _currentProfileValues(self) -> dict:
         return self._design.toDict()
-
-    def _field(self, name: str):
-        return getattr(self._design, name)
-
-    def _setField(self, name: str, value) -> None:
-        self.setDesign(self._design.replacing(**{name: value}))
 
     def design(self) -> GaugeDesign:
         return self._design
@@ -210,70 +205,9 @@ class ApplicationContext:
         onDisk[key] = value
         self._settingsStore.save(onDisk)
 
-    def gaugeStyle(self) -> str:
-        return self._field("gaugeStyle")
-
-    def setGaugeStyle(self, gaugeStyle: str) -> None:
-        self._setField("gaugeStyle", gaugeStyle)
-
-    def needleStyle(self) -> str:
-        return self._field("needleStyle")
-
-    def setNeedleStyle(self, needleStyle: str) -> None:
-        self._setField("needleStyle", needleStyle)
-
-    def needleColor(self) -> str:
-        return self._field("needleColor")
-
-    def setNeedleColor(self, needleColor: str) -> None:
-        self._setField("needleColor", needleColor)
-
-    def zoneMode(self) -> str:
-        return self._field("zoneMode")
-
-    def setZoneMode(self, zoneMode: str) -> None:
-        self._setField("zoneMode", zoneMode)
-
-    def accentColor(self) -> str:
-        return self._field("accentColor")
-
-    def setAccentColor(self, accentColor: str) -> None:
-        self._setField("accentColor", accentColor)
-
-    def numberColor(self) -> str:
-        return self._field("numberColor")
-
-    def setNumberColor(self, numberColor: str) -> None:
-        self._setField("numberColor", numberColor)
-
-    def dialColor(self) -> str:
-        return self._field("dialColor")
-
-    def setDialColor(self, dialColor: str) -> None:
-        self._setField("dialColor", dialColor)
-
-    def fontFamily(self) -> str:
-        return self._field("fontFamily")
-
-    def setFontFamily(self, fontFamily: str) -> None:
-        self._setField("fontFamily", fontFamily)
-
-    def needleThickness(self) -> float:
-        return self._field("needleThickness")
-
-    def setNeedleThickness(self, needleThickness: float) -> None:
-        clamped = max(NEEDLE_THICKNESS_MIN, min(float(needleThickness), NEEDLE_THICKNESS_MAX))
-        self._setField("needleThickness", clamped)
-
-    def zones(self) -> Zones:
-        return self._design.zones
-
     def defaultZones(self) -> Zones:
         """The zones a profile starts from: the environment's, whatever the profile changed since."""
         return self._defaultDesign.zones
-
-    def setZones(self, zones: Zones) -> None:
-        self._setField("zones", zones)
 
     # ── Profiles ──────────────────────────────────────────────────────────────
 

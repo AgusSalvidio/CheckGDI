@@ -2,6 +2,9 @@ from dataclasses import dataclass, fields, replace
 
 from src.core.zones import Zones
 
+NEEDLE_THICKNESS_MIN = 0.5
+NEEDLE_THICKNESS_MAX = 3.0
+
 # The design elements that can be shown or hidden.
 SWITCHES = ("showTicks", "showNumbers", "showLabel", "showReadout")
 
