@@ -339,7 +339,110 @@ class ApplicationContextTest(unittest.TestCase):
 
         context.detach(Process.composedOf(name="abt.exe", pid=10))
 
+        self.assertNotIn("profiles", self.store.stored)
+
+    # ── Remembering the detached windows ──────────────────────────────────────
+
+    def testDetachingAndReattachingKeepsTheRememberedCountPerExecutable(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+
+        context.detach(first)
+        context.detach(second)
+        self.assertEqual({"abt.exe": 2}, self.store.stored["detachedWindows"])
+        context.reattach(first)
+
+        self.assertEqual({"abt.exe": 1}, self.store.stored["detachedWindows"])
+        context.reattach(second)
+        self.assertEqual({}, self.store.stored["detachedWindows"])
+
+    def testTheRememberedWindowsAreNotPartOfTheEditSession(self):
+        context = self.contextWith()
+        context.beginEditSession()
+        context.setGaugeStyle("jdm")
+
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testOnStartupTheRememberedNumberOfInstancesIsDetachedLowestPidFirst(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}})
+        low, high = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=20)
+        other = Process.composedOf(name="other.exe", pid=5)
+        self.processManager.running = [high, other, low]
+
+        context.loadedProcesses()
+
+        self.assertTrue(context.isDetached(low))
+        self.assertFalse(context.isDetached(high))
+        self.assertFalse(context.isDetached(other))
+
+    def testRestoringDoesNotRewriteTheMemory(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 2}})
+        self.processManager.running = [Process.composedOf(name="abt.exe", pid=10)]
+
+        context.loadedProcesses()
+
         self.assertEqual(0, self.store.saveCount)
+        self.assertEqual({"abt.exe": 2}, self.store.stored["detachedWindows"])
+
+    def testRestoredWindowsStartFromTheCurrentDesign(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}}, GAUGE_STYLE="retro")
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+
+        context.loadedProcesses()
+
+        self.assertEqual("retro", context.windowContextFor(abt).gaugeStyle())
+
+    def testTheMemoryIsOnlyRestoredOnce(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}})
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+        context.loadedProcesses()
+        context.reattach(abt)
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(abt))
+
+    def testNothingIsRestoredWhenTheOptionIsOff(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}, "rememberDetached": False})
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [abt]
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.rememberDetached())
+        self.assertFalse(context.isDetached(abt))
+
+    def testTheOptionIsOnByDefaultAndSavedStraightToDisk(self):
+        context = self.contextWith()
+        self.assertTrue(context.rememberDetached())
+        context.beginEditSession()
+
+        context.setRememberDetached(False)
+
+        self.assertIs(False, self.store.stored["rememberDetached"])
+        self.assertNotIn("profiles", self.store.stored)
+
+    def testSavingTheProfilesKeepsTheRememberedWindowsAndTheOption(self):
+        context = self.contextWith()
+        context.setRememberDetached(False)
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        context.setGaugeStyle("jdm")
+
+        self.assertEqual({"abt.exe": 1}, self.store.stored["detachedWindows"])
+        self.assertIs(False, self.store.stored["rememberDetached"])
+
+    def testBrokenSavedMemoryIsIgnored(self):
+        context = self.contextWith(stored={"detachedWindows": {"abt.exe": "many", "": 1, "x.exe": -2, "y.exe": 0}})
+        self.processManager.running = [Process.composedOf(name="abt.exe", pid=10)]
+
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(Process.composedOf(name="abt.exe", pid=10)))
 
     # ── Window title ──────────────────────────────────────────────────────────
 
