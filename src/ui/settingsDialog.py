@@ -324,6 +324,7 @@ class SettingsDialog:
         for title, field in (
             ("Mostrar marcas", "showTicks"), ("Mostrar números", "showNumbers"),
             ("Mostrar etiqueta", "showLabel"), ("Mostrar lectura", "showReadout"),
+            ("Mostrar sector de zonas", "showZoneSector"),
         ):
             addCheckRow(
                 parent, title, lambda f=field: getattr(context.design(), f),
