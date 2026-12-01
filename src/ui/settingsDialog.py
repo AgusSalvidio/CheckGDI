@@ -35,7 +35,9 @@ class SettingsDialog:
         self._window: tk.Toplevel | None = None
         self._navButtons: dict[str, tk.Button] = {}
         self._tabFrames: dict[str, tk.Frame] = {}
-        self._activeTab = "vista" if previews is not None else "diseno"
+        self._appScope = previews is not None
+        self._homeTab = "vista" if self._appScope else "tarjetas"
+        self._activeTab = "vista" if self._appScope else "diseno"
 
     def isOpen(self) -> bool:
         return self._window is not None and self._window.winfo_exists()
@@ -151,9 +153,10 @@ class SettingsDialog:
         def updateGaugeTabsState() -> None:
             state = "normal" if gaugeTabsEnabled() else "disabled"
             for key in GAUGE_TABS:
-                self._navButtons[key].configure(state=state)
+                if key in self._navButtons:
+                    self._navButtons[key].configure(state=state)
             if not gaugeTabsEnabled() and self._activeTab in GAUGE_TABS:
-                self._showTab("vista")
+                self._showTab(self._homeTab)
 
         def applyView() -> None:
             context.setViewStyle(viewVar.get())
@@ -173,12 +176,13 @@ class SettingsDialog:
             context.setZoneMode(zoneVar.get())
             self._onChange()
 
-        vistaFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(vistaFrame, "Vista")
-        addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
+        if self._appScope:
+            vistaFrame = tk.Frame(content, bg=BG_DARK)
+            self._sectionTitle(vistaFrame, "Vista")
+            addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
 
-        perfilesFrame = tk.Frame(content, bg=BG_DARK)
-        self._buildProfilesTab(perfilesFrame)
+            perfilesFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildProfilesTab(perfilesFrame)
 
         disenoFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(disenoFrame, "Diseño del tacómetro")
@@ -240,24 +244,25 @@ class SettingsDialog:
             self._colorRow(tarjetasFrame, title, field)
         self._fontRow(tarjetasFrame, "Fuente", "cardFontFamily")
 
-        pruebasFrame = tk.Frame(content, bg=BG_DARK)
-        self._buildTestsTab(pruebasFrame)
-
         self._tabFrames = {
-            "vista": vistaFrame, "perfiles": perfilesFrame, "diseno": disenoFrame,
-            "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame, "barras": barrasFrame,
-            "tarjetas": tarjetasFrame, "pruebas": pruebasFrame,
+            "diseno": disenoFrame, "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame,
+            "barras": barrasFrame, "tarjetas": tarjetasFrame,
         }
+        labels = {
+            "diseno": "Diseño", "aguja": "Aguja", "zonas": "Zonas", "escala": "Escala y textos",
+            "barras": "Barras y LEDs", "tarjetas": "Tarjetas",
+        }
+        if self._appScope:
+            pruebasFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildTestsTab(pruebasFrame)
+            self._tabFrames = {"vista": vistaFrame, "perfiles": perfilesFrame, **self._tabFrames, "pruebas": pruebasFrame}
+            labels = {"vista": "Vista", "perfiles": "Perfiles", **labels, "pruebas": "Pruebas"}
 
-        for key, label in (
-            ("vista", "Vista"), ("perfiles", "Perfiles"), ("diseno", "Diseño"),
-            ("aguja", "Aguja"), ("zonas", "Zonas"), ("escala", "Escala y textos"),
-            ("barras", "Barras y LEDs"), ("tarjetas", "Tarjetas"), ("pruebas", "Pruebas"),
-        ):
-            self._addNavButton(nav, key, label)
+        for key in self._tabFrames:
+            self._addNavButton(nav, key, labels[key])
 
         updateGaugeTabsState()
-        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else "vista")
+        self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else self._homeTab)
 
         self._positionBesideOwner(popup)
 
