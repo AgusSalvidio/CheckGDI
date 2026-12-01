@@ -17,6 +17,8 @@ from src.ui.palette import (
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
     GAUGE_COMPACT_FACE, GAUGE_COMPACT_BEZEL_LIGHT, GAUGE_COMPACT_BEZEL_DARK, GAUGE_COMPACT_TICK,
     GAUGE_COMPACT_NUMBER, GAUGE_COMPACT_NEEDLE, GAUGE_COMPACT_GLOW, GAUGE_COMPACT_HUB,
+    GAUGE_AMERICAN_FACE, GAUGE_AMERICAN_BEZEL_LIGHT, GAUGE_AMERICAN_BEZEL_DARK, GAUGE_AMERICAN_TICK,
+    GAUGE_AMERICAN_NUMBER, GAUGE_AMERICAN_NEEDLE, GAUGE_AMERICAN_HUB,
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
@@ -391,6 +393,16 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         angleStart=170.0, angleSweep=200.0,
         glowColor=GAUGE_COMPACT_GLOW, glowRadiusRatio=0.8,
         faceCut=0.2, readoutYRatio=-0.28,
+    ),
+    "american": AnalogGaugeSpec(
+        bezelLight=GAUGE_AMERICAN_BEZEL_LIGHT, bezelDark=GAUGE_AMERICAN_BEZEL_DARK, bezelRings=14,
+        faceRadiusRatio=0.88, faceColor=GAUGE_AMERICAN_FACE, innerRingColor=None,
+        tickColor=GAUGE_AMERICAN_TICK, numberColor=GAUGE_AMERICAN_NUMBER, fontFamily="Segoe UI", thinTicks=True,
+        needleColor=GAUGE_AMERICAN_NEEDLE, needleTailColor=GAUGE_AMERICAN_NEEDLE, needleLengthRatio=0.95,
+        hubRingColor=GAUGE_AMERICAN_HUB, hubCapColor=GAUGE_AMERICAN_HUB,
+        labelText="RPM x 1000", labelYRatio=-0.45, labelFontRatio=0.06, numberFontRatio=0.12,
+        angleStart=150.0, angleSweep=240.0,
+        zoneSector=(0.0, 0.8), readoutYRatio=0.65,
     ),
 }
 _DEFAULT_ANALOG_STYLE = "classic"
