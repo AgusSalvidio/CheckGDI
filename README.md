@@ -68,7 +68,7 @@ Copy `.env.example` to `.env` and edit as needed:
 | `SHOW_BAR`               | `true`  | Show the progress bar under each process card                            |
 | `SHOW_PERCENTAGE`        | `true`  | Show the percentage centered inside the bar (requires `SHOW_BAR=true`)  |
 | `VIEW_STYLE`             | `bars`  | Visual style per card: `bars` (progress bar) or `gauge` (RPM-style dial, GDI in thousands) |
-| `GAUGE_STYLE`            | `classic` | Tachometer design for the `gauge` view: `classic`, `retro`, `veglia`, `ferrari`, `aston`, `jdm`, `telemetry` or `digital` |
+| `GAUGE_STYLE`            | `classic` | Tachometer design for the `gauge` view: `classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`, `jdm`, `telemetry` or `digital` |
 | `NEEDLE_STYLE`           | `classic` | Needle shape for the analog designs: `classic`, `sport`, `twin`, `line` or `slim`        |
 | `NEEDLE_COLOR`           | `auto`  | Needle color override: `auto` (style default) or a hex color like `#ff6600`             |
 | `GAUGE_ZONE_MODE`        | `multicolor` | Tick coloring: `multicolor` (zone colors) or `mono` (single accent color, BMW-style)  |
@@ -87,6 +87,7 @@ Every other part of the design is `auto` (the style's own look) until you set it
 | `GAUGE_TICK_COLOR`, `GAUGE_INNER_RING_COLOR`         | Tick marks outside the warn zone; thin ring inside the face |
 | `GAUGE_HUB_RING_COLOR`, `GAUGE_HUB_CAP_COLOR`, `GAUGE_NEEDLE_TAIL_COLOR` | Needle hub (ring and cap) and the needle tail   |
 | `GAUGE_LABEL_COLOR`, `GAUGE_LABEL_FONT_FAMILY`       | Color and font of the label (default: the number's)         |
+| `GAUGE_GLOW_COLOR`                                   | Light behind the scale of `compact` and `amber`             |
 | `GAUGE_LIT_COLOR`, `GAUGE_UNLIT_COLOR`               | `jdm` segment while below the warn zone, and unlit segments / `digital` track |
 | `GAUGE_LED_ON_COLOR`, `GAUGE_LED_OFF_COLOR`          | `telemetry` shift lights                                    |
 | `GAUGE_GRADIENT_LOW_COLOR`, `GAUGE_GRADIENT_MID_COLOR`, `GAUGE_GRADIENT_HIGH_COLOR` | `telemetry` bar-graph gradient |
@@ -94,7 +95,7 @@ Every other part of the design is `auto` (the style's own look) until you set it
 | `GAUGE_BAR_TRACK_COLOR`, `GAUGE_PERCENTAGE_COLOR`, `GAUGE_PERCENTAGE_SHADOW_COLOR` | Progress bar track and its percentage text |
 | `GAUGE_LABEL_TEXT`                                   | Label text (`auto` = the style's, e.g. `GDI x1000`); write `\n` for a line break |
 | `GAUGE_MAJOR_STEPS`                                  | Number of numbered divisions of the scale, 2 to 20 (`0` = the style's own) |
-| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT` | `true`/`false`: show or hide each element |
+| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT`, `GAUGE_SHOW_ZONE_SECTOR`, `GAUGE_SHOW_GLOW` | `true`/`false`: show or hide each element (the sector is the filled warn/critical wedge of `american`; the glow is the light of `compact` and `amber`) |
 
 The warn and critical zones of the dial (colors **and** thresholds) are a visual setting of each profile. Notifications keep reading `GDI_CRITICAL_THRESHOLD` from `.env`.
 
@@ -140,6 +141,10 @@ Set `VIEW_STYLE=gauge` to switch every card from the progress bar to an automoti
 | `veglia`    | Black face with yellow markings, 0 at 3 o'clock, numbers in thousands (`x1000`)        |
 | `ferrari`   | Red face with a wide sweep, 0 at 6 o'clock                                             |
 | `aston`     | Gunmetal face, chrome bezel, thin needle, counter-clockwise scale                      |
+| `compact`   | Wide silver bezel, black face cut flat at the bottom, red tick ring and red glow around the hub |
+| `american`  | Silver housing, dark navy face, thin white numbers and a filled red sector over the danger zone |
+| `amber`     | Pale face with black numbers, black bezel and an orange glow over the whole face        |
+| `german`    | Black face with a thick black bezel, white numbers and a bright orange needle           |
 | `jdm`       | Horizontal bar of segments, no needle                                                  |
 | `telemetry` | Shift-light LEDs over a gradient bar-graph, big readout                                |
 | `digital`   | Modern LCD progress ring with a big digital readout, no needle                         |
