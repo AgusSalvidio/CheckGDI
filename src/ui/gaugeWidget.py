@@ -25,6 +25,7 @@ from src.ui import gaugeStyles
 ANGLE_START = 135.0
 ANGLE_SWEEP = 270.0
 
+GLOW_RINGS = 16
 DEFAULT_MAJOR_STEPS = 10
 JDM_MAJOR_STEPS = 9
 
@@ -93,6 +94,15 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
         fill=capColor, outline="",
     )
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
+
+
+def _drawGlow(canvas: tk.Canvas, cx: float, cy: float, radius: float, glowColor: str, faceColor: str) -> None:
+    """tkinter has no gradients or transparency, so the glow is concentric discs that go from the face
+    color at the edge to the glow color at the center, like the metal bezel."""
+    for i in range(GLOW_RINGS):
+        t = (i + 1) / GLOW_RINGS
+        r = radius * (1 - i / GLOW_RINGS)
+        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=_blendRgb(faceColor, glowColor, t ** 2), outline="")
 
 
 def _drawZoneSector(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, gdiMax: int,
@@ -303,6 +313,9 @@ class AnalogGaugeSpec:
     angleSweep: float = ANGLE_SWEEP  # total arc from minimum to maximum value
     # (inner, outer) radius ratios of the filled warn/critical sector behind the ticks; None = no sector.
     zoneSector: tuple[float, float] | None = None
+    # Soft light behind the scale, strongest at the center; None = no glow. Radius as a ratio of the face.
+    glowColor: str | None = None
+    glowRadiusRatio: float = 0.9
 
 
 ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
@@ -364,7 +377,7 @@ def _analogSpec(gaugeStyle: str) -> AnalogGaugeSpec:
 _ANALOG_DEFAULT_ATTRIBUTES = {
     "needleColor": "needleColor", "numberColor": "numberColor", "labelColor": "numberColor",
     "dialColor": "faceColor", "bezelLightColor": "bezelLight", "bezelDarkColor": "bezelDark",
-    "tickColor": "tickColor", "hubRingColor": "hubRingColor", "hubCapColor": "hubCapColor",
+    "tickColor": "tickColor", "hubRingColor": "hubRingColor", "hubCapColor": "hubCapColor", "glowColor": "glowColor",
     "needleTailColor": "needleTailColor", "innerRingColor": "innerRingColor",
 }
 
@@ -420,6 +433,9 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         cx - faceRadius, cy - faceRadius, cx + faceRadius, cy + faceRadius,
         fill=effectiveDial, outline="",
     )
+    glowColor = design.glowColor if design.glowColor != "auto" else spec.glowColor
+    if glowColor and design.showGlow:
+        _drawGlow(canvas, cx, cy, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
     innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
     if innerRingColor:
         innerRing = faceRadius * 0.97

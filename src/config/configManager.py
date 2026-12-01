@@ -10,6 +10,7 @@ SWITCH_KEYS = {
     "showLabel": "GAUGE_SHOW_LABEL",
     "showReadout": "GAUGE_SHOW_READOUT",
     "showZoneSector": "GAUGE_SHOW_ZONE_SECTOR",
+    "showGlow": "GAUGE_SHOW_GLOW",
 }
 
 # Design values that are "auto" (the gauge style's own) unless the environment sets them.
@@ -29,6 +30,7 @@ AUTO_DESIGN_KEYS = {
     "gradientLowColor": "GAUGE_GRADIENT_LOW_COLOR",
     "gradientMidColor": "GAUGE_GRADIENT_MID_COLOR",
     "gradientHighColor": "GAUGE_GRADIENT_HIGH_COLOR",
+    "glowColor": "GAUGE_GLOW_COLOR",
     "labelFontFamily": "GAUGE_LABEL_FONT_FAMILY",
     "cardColor": "GAUGE_CARD_COLOR",
     "cardTextColor": "GAUGE_CARD_TEXT_COLOR",
