@@ -36,9 +36,9 @@ class CardColors:
         )
 
 
-def _renderCardHeader(card: tk.Widget, process: Process, colors: CardColors) -> None:
+def _renderCardHeader(card: tk.Widget, process: Process, colors: CardColors, displayName: str) -> None:
     tk.Label(
-        card, text=process.displayName(),
+        card, text=displayName,
         bg=colors.card, fg=colors.text,
         font=(colors.font, 10, "bold"), anchor="w",
     ).pack(anchor="w")
@@ -70,7 +70,7 @@ def renderBarCard(body: tk.Widget, process: Process, count: int, context) -> Non
 
     left = tk.Frame(top, bg=colors.card)
     left.pack(side="left", anchor="w", fill="x", expand=True)
-    _renderCardHeader(left, process, colors)
+    _renderCardHeader(left, process, colors, context.displayNameFor(process))
 
     if context.showBar():
         barHeight = 16 if context.showPercentage() else 6
@@ -108,7 +108,7 @@ def renderGaugeCard(body: tk.Widget, process: Process, count: int, context, comp
     card.pack(fill="both", expand=True, pady=(0 if compact else 3))
 
     if not compact:
-        _renderCardHeader(card, process, colors)
+        _renderCardHeader(card, process, colors, context.displayNameFor(process))
 
     gaugeArea = tk.Frame(card, bg=colors.card)
     gaugeArea.pack(fill="both", expand=True, pady=(0, 0) if compact else (8, 2))
