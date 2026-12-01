@@ -1,11 +1,13 @@
 import time
 import tkinter as tk
 
-from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER, FG_MUTED, FG_EMPTY
+from src.ui.palette import BG_DARK, FG_HEADER, FG_EMPTY
 from src.ui import cards
 from src.ui import gaugeWidget
 from src.ui.settingsDialog import SettingsDialog
 from src.ui.processWindow import ProcessWindow
+from src.ui.renameDialog import RenameDialog
+from src.ui.toolButtons import ToolButtons
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
 from src.core.resultSources import ResultSources
@@ -41,6 +43,8 @@ class MonitorWindow(tk.Tk):
         self._compactMode = False
 
         self._settingsDialog = SettingsDialog(self, self._context, onChange=self._refresh, previews=self._sources)
+        self._groupProcesses: list[Process] = []
+        self._renameDialog = RenameDialog(self, self._context, lambda: self._groupProcesses, self._refresh)
 
         self._buildUI()
         savedGeometry = self._context.windowGeometry()
@@ -64,11 +68,7 @@ class MonitorWindow(tk.Tk):
             anchor="w", pady=8, padx=12,
         ).pack(side="left", fill="x", expand=True)
 
-        tk.Button(
-            self._header, text="⚙", command=self._settingsDialog.open,
-            bg=BG_DARK, fg=FG_MUTED, activebackground=BG_CARD, activeforeground=FG_HEADER,
-            font=("Consolas", 11), relief="flat", bd=0, padx=10, cursor="hand2",
-        ).pack(side="right", padx=(0, 8))
+        ToolButtons(self._header, self._settingsDialog.open, self._renameDialog.open).pack(side="right", padx=(0, 8))
 
         self._body = tk.Frame(self, bg=BG_DARK)
         self._body.pack(fill="both", expand=True, padx=10, pady=(0, 4))
@@ -82,10 +82,8 @@ class MonitorWindow(tk.Tk):
         self._footer.pack(fill="x")
 
         # Floating gear used instead of the header in compact mode, so it costs no layout space.
-        self._overlayGear = tk.Button(
-            self, text="⚙", command=self._settingsDialog.open,
-            bg=BG_DARK, fg=FG_MUTED, activebackground=BG_CARD, activeforeground=FG_HEADER,
-            font=("Consolas", 9), relief="flat", bd=0, padx=4, pady=1, cursor="hand2",
+        self._overlayTools = ToolButtons(
+            self, self._settingsDialog.open, self._renameDialog.open, fontSize=9, padx=4, pady=1,
         )
 
     def _setCompactMode(self, compact: bool) -> None:
@@ -98,10 +96,10 @@ class MonitorWindow(tk.Tk):
             self._header.pack_forget()
             self._footer.pack_forget()
             self._body.pack_configure(padx=1, pady=1)
-            self._overlayGear.place(relx=1.0, rely=0.0, x=-2, y=2, anchor="ne")
-            self._overlayGear.lift()
+            self._overlayTools.place(relx=1.0, rely=0.0, x=-2, y=2, anchor="ne")
+            self._overlayTools.lift()
         else:
-            self._overlayGear.place_forget()
+            self._overlayTools.place_forget()
             self._body.pack_configure(padx=10, pady=(0, 4))
             self._header.pack(fill="x")
             self._footer.pack(fill="x")
@@ -201,6 +199,7 @@ class MonitorWindow(tk.Tk):
         reading = self._sources.read()
         self._syncProcessWindows(reading.results)
         results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
+        self._groupProcesses = [process for process, _ in results]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
         squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
