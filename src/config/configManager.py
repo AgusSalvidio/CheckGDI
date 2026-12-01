@@ -9,6 +9,7 @@ SWITCH_KEYS = {
     "showNumbers": "GAUGE_SHOW_NUMBERS",
     "showLabel": "GAUGE_SHOW_LABEL",
     "showReadout": "GAUGE_SHOW_READOUT",
+    "showZoneSector": "GAUGE_SHOW_ZONE_SECTOR",
 }
 
 # Design values that are "auto" (the gauge style's own) unless the environment sets them.

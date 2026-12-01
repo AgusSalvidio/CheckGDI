@@ -95,6 +95,28 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
 
 
+def _drawZoneSector(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, gdiMax: int,
+                     sector: tuple[float, float], design: GaugeDesign, accentColor: str,
+                     angleStart: float, angleSweep: float, steps: int = 24) -> None:
+    """Fills the warn and critical zones of the scale as a wedge (inner ratio 0) or a band, so the
+    dangerous part of the dial reads at a glance. In mono mode it is one block in the accent color."""
+    zones = design.zones
+    if design.zoneMode == "mono":
+        spans = [(zones.warnThreshold, gdiMax, accentColor)]
+    else:
+        spans = [(zones.warnThreshold, zones.criticalThreshold, zones.warnColor),
+                 (zones.criticalThreshold, gdiMax, zones.criticalColor)]
+    innerRatio, outerRatio = sector
+    for start, end, color in spans:
+        startPct, endPct = max(0.0, min(start / gdiMax, 1.0)), max(0.0, min(end / gdiMax, 1.0))
+        if endPct <= startPct:
+            continue
+        angles = [_angleFor(startPct + (endPct - startPct) * i / steps, angleStart, angleSweep) for i in range(steps + 1)]
+        points = [_point(cx, cy, faceRadius * outerRatio, angle) for angle in angles]
+        points += [_point(cx, cy, faceRadius * innerRatio, angle) for angle in reversed(angles)] if innerRatio > 0 else [(cx, cy)]
+        canvas.create_polygon(*[coord for point in points for coord in point], fill=color, outline="")
+
+
 def _tickZoneColor(value: float, baseColor: str, zones: Zones, zoneMode: str, accentColor: str) -> str:
     """Picks a tick's color: the profile's warn/critical zone colors ("multicolor") over the
     style's own tick color, or every single tick across the whole face in one accent tone
@@ -279,6 +301,8 @@ class AnalogGaugeSpec:
     numberFontRatio: float = 0.13
     angleStart: float = ANGLE_START  # where the minimum value sits (0°=3 o'clock, clockwise)
     angleSweep: float = ANGLE_SWEEP  # total arc from minimum to maximum value
+    # (inner, outer) radius ratios of the filled warn/critical sector behind the ticks; None = no sector.
+    zoneSector: tuple[float, float] | None = None
 
 
 ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
@@ -408,6 +432,10 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
     effectiveAccent = resolved(design.accentColor, effectiveNeedle)
     effectiveNumber = resolved(design.numberColor, spec.numberColor)
     effectiveFont = resolved(design.fontFamily, spec.fontFamily)
+    if spec.zoneSector is not None and design.showZoneSector:
+        _drawZoneSector(
+            canvas, cx, cy, faceRadius, gdiMax, spec.zoneSector, design, effectiveAccent, spec.angleStart, spec.angleSweep,
+        )
     _drawTicksAndNumbers(
         canvas, cx, cy, faceRadius, gdiMax, resolved(design.tickColor, spec.tickColor), effectiveNumber,
         effectiveFont, design, thin=spec.thinTicks, accentColor=effectiveAccent,

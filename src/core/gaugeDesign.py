@@ -6,7 +6,7 @@ NEEDLE_THICKNESS_MIN = 0.5
 NEEDLE_THICKNESS_MAX = 3.0
 
 # The design elements that can be shown or hidden.
-SWITCHES = ("showTicks", "showNumbers", "showLabel", "showReadout")
+SWITCHES = ("showTicks", "showNumbers", "showLabel", "showReadout", "showZoneSector")
 
 MAJOR_STEPS_MIN = 2
 MAJOR_STEPS_MAX = 20
@@ -54,6 +54,7 @@ class GaugeDesign:
     showNumbers: bool = True
     showLabel: bool = True
     showReadout: bool = True
+    showZoneSector: bool = True
     cardColor: str = "auto"
     cardTextColor: str = "auto"
     cardMutedColor: str = "auto"
