@@ -12,7 +12,7 @@ COLOR_FIELDS = [field for field in AUTO_DESIGN_KEYS if field.endswith("Color")]
 class GaugeStylesTest(unittest.TestCase):
     def testTheStylesAreListedInTheOrderTheDialogShowsThem(self):
         self.assertEqual(
-            ["classic", "retro", "veglia", "ferrari", "aston", "jdm", "telemetry", "digital"],
+            ["classic", "retro", "veglia", "ferrari", "aston", "compact", "jdm", "telemetry", "digital"],
             [key for key, _ in gaugeStyles.choices()],
         )
 

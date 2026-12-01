@@ -15,6 +15,8 @@ from src.ui.palette import (
     GAUGE_TELEMETRY_BG, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
     GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON, GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_NUMBER,
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
+    GAUGE_COMPACT_FACE, GAUGE_COMPACT_BEZEL_LIGHT, GAUGE_COMPACT_BEZEL_DARK, GAUGE_COMPACT_TICK,
+    GAUGE_COMPACT_NUMBER, GAUGE_COMPACT_NEEDLE, GAUGE_COMPACT_GLOW, GAUGE_COMPACT_HUB,
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
@@ -377,6 +379,18 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         labelText="RPM\nX1000", labelYRatio=0.28, labelFontRatio=0.065, numberFontRatio=0.12,
         # Reference dial sweeps counter-clockwise (numbers increase to the left of the gap).
         angleStart=135.0, angleSweep=-270.0,
+    ),
+    "compact": AnalogGaugeSpec(
+        bezelLight=GAUGE_COMPACT_BEZEL_LIGHT, bezelDark=GAUGE_COMPACT_BEZEL_DARK, bezelRings=16,
+        faceRadiusRatio=0.82, faceColor=GAUGE_COMPACT_FACE, innerRingColor=None,
+        tickColor=GAUGE_COMPACT_TICK, numberColor=GAUGE_COMPACT_NUMBER, fontFamily="Bahnschrift", thinTicks=False,
+        needleColor=GAUGE_COMPACT_NEEDLE, needleTailColor=GAUGE_COMPACT_NEEDLE, needleLengthRatio=0.98,
+        hubRingColor=GAUGE_COMPACT_HUB, hubCapColor=GAUGE_COMPACT_BEZEL_DARK,
+        labelText="x1000 r/min", labelYRatio=0.5, labelFontRatio=0.07, numberFontRatio=0.13,
+        # Wide scale that starts just under the horizontal on the left and ends the same way on the right.
+        angleStart=170.0, angleSweep=200.0,
+        glowColor=GAUGE_COMPACT_GLOW, glowRadiusRatio=0.8,
+        faceCut=0.2, readoutYRatio=-0.28,
     ),
 }
 _DEFAULT_ANALOG_STYLE = "classic"

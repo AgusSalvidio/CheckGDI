@@ -17,6 +17,7 @@ GAUGE_STYLES = (
     GaugeStyle("veglia", "Veglia", "analog"),
     GaugeStyle("ferrari", "Italiano", "analog"),
     GaugeStyle("aston", "Británico", "analog"),
+    GaugeStyle("compact", "Compacto", "analog"),
     GaugeStyle("jdm", "JDM", "bar"),
     GaugeStyle("telemetry", "Telemetría", "bar"),
     GaugeStyle("digital", "Digital", "ring"),

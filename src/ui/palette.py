@@ -71,3 +71,13 @@ GAUGE_TELEMETRY_LED_ON    = "#ef4444"
 GAUGE_TELEMETRY_LED_OFF   = "#2a2a30"
 GAUGE_TELEMETRY_NUMBER    = "#f5f5f5"
 
+# "compact" gauge style — sport-compact cluster: wide silver bezel, black face cut flat at the bottom,
+# white numbers, red tick ring and a red glow around the hub
+GAUGE_COMPACT_FACE        = "#0c0c0e"
+GAUGE_COMPACT_BEZEL_LIGHT = "#dcdce0"
+GAUGE_COMPACT_BEZEL_DARK  = "#8a8a90"
+GAUGE_COMPACT_TICK        = "#e0261c"
+GAUGE_COMPACT_NUMBER      = "#f4f4f4"
+GAUGE_COMPACT_NEEDLE      = "#e9e9ec"
+GAUGE_COMPACT_GLOW        = "#a8120c"
+GAUGE_COMPACT_HUB         = "#dcdce0"
