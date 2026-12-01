@@ -91,6 +91,9 @@ class ResultSources:
         self._demoPct = 0.0
         self._demoDirection = 1
 
+    def holdRevActive(self) -> bool:
+        return self._holdActive
+
     def startHoldRev(self) -> None:
         """Simulates holding the throttle down: it climbs while pressed and, once released,
         keeps going on its own until it decays back down to zero."""

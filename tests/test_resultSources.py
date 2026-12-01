@@ -116,6 +116,18 @@ class HoldRevTest(unittest.TestCase):
 
         self.assertEqual(int(GDI_MAX * (0.15 - 0.015 + 0.03)), counts(held.read())[0])
 
+    def testItIsActiveFromTheFirstPressUntilItEnds(self):
+        held = sources()
+        self.assertFalse(held.holdRevActive())
+
+        held.startHoldRev()
+        self.assertTrue(held.holdRevActive())
+        held.stopHoldRev()
+        while held.holdRevActive():
+            held.read()
+
+        self.assertEqual(REAL, held.read().results)
+
     def testAfterTheLastTickTheReadingAlreadyDescribesTheNextSource(self):
         held = sources()
         held.setFixed(True, 500)
