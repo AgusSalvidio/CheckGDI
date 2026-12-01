@@ -270,6 +270,75 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertIsNone(context.suggestedNameFor(Process.composedOf(name="abt.exe", pid=1)))
 
+    # ── Detached windows ──────────────────────────────────────────────────────
+
+    def testADetachedProcessGetsItsOwnCopyOfTheCurrentDesign(self):
+        context = self.contextWith(GAUGE_STYLE="retro")
+        abt = Process.composedOf(name="abt.exe", pid=10)
+
+        context.detach(abt)
+
+        self.assertTrue(context.isDetached(abt))
+        self.assertEqual(context.design(), context.windowContextFor(abt).design())
+
+    def testChangingTheGroupOrTheWindowDesignDoesNotAffectTheOther(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+
+        context.windowContextFor(abt).setGaugeStyle("jdm")
+        self.assertEqual("classic", context.gaugeStyle())
+        context.setGaugeStyle("retro")
+        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+
+    def testDetachingTwiceKeepsTheWindowAndItsDesign(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+        context.windowContextFor(abt).setGaugeStyle("jdm")
+
+        context.detach(abt)
+
+        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+
+    def testReattachingBringsTheProcessBackToTheGroup(self):
+        context = self.contextWith()
+        abt = Process.composedOf(name="abt.exe", pid=10)
+        context.detach(abt)
+
+        context.reattach(abt)
+
+        self.assertFalse(context.isDetached(abt))
+        self.assertIsNone(context.windowContextFor(abt))
+
+    def testOnlyTheDetachedProcessLeavesTheGroup(self):
+        context = self.contextWith()
+        first, second = Process.composedOf(name="abt.exe", pid=10), Process.composedOf(name="abt.exe", pid=11)
+
+        context.detach(first)
+
+        self.assertTrue(context.isDetached(first))
+        self.assertFalse(context.isDetached(second))
+
+    def testAProcessThatIsNoLongerRunningIsNotDetachedAnyMore(self):
+        context = self.contextWith()
+        gone = Process.composedOf(name="abt.exe", pid=10)
+        self.processManager.running = [gone]
+        context.loadedProcesses()
+        context.detach(gone)
+
+        self.processManager.running = []
+        context.loadedProcesses()
+
+        self.assertFalse(context.isDetached(gone))
+
+    def testDetachingIsNotSavedWithTheProfiles(self):
+        context = self.contextWith()
+
+        context.detach(Process.composedOf(name="abt.exe", pid=10))
+
+        self.assertEqual(0, self.store.saveCount)
+
     # ── Window title ──────────────────────────────────────────────────────────
 
     def testTheTitleIsTheAppNameWhenNoProcessIsNamed(self):

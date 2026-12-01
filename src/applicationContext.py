@@ -8,6 +8,7 @@ from src.core.process import Process
 from src.core.processLabels import ProcessLabels
 from src.core.designAccess import DesignAccess
 from src.core.gaugeDesign import GaugeDesign
+from src.core.windowContext import WindowContext
 from src.core.zones import Zones
 
 APP_TITLE = "GDI Monitor"
@@ -31,6 +32,7 @@ class ApplicationContext(DesignAccess):
         self._viewStyle = saved.get("viewStyle", self._configManager.viewStyle())
         self._windowGeometry = saved.get("windowGeometry")
         self._processLabels = ProcessLabels.fromDict(saved.get("processLabels"))
+        self._windowContexts: dict[int, WindowContext] = {}
 
         # A profile is a saved design. Filling it from the environment design backfills anything
         # added after the profile was saved, so older settings files keep loading.
@@ -116,10 +118,28 @@ class ApplicationContext(DesignAccess):
     def loadedProcesses(self) -> list[Process]:
         processes = self._processManager.processesNamed(self._configManager.processNames())
         self._processLabels.keepOnly(processes)
+        alivePids = {process.pid for process in processes}
+        self._windowContexts = {pid: window for pid, window in self._windowContexts.items() if pid in alivePids}
         return processes
 
     def gdiCountFor(self, process: Process) -> int | None:
         return self._processManager.gdiCountFor(process)
+
+    # ── Detached windows ──────────────────────────────────────────────────────
+
+    def detach(self, process: Process) -> None:
+        """Takes a process out of the group into a window of its own, with a copy of the current design."""
+        if not self.isDetached(process):
+            self._windowContexts[process.pid] = WindowContext(self, self._design)
+
+    def reattach(self, process: Process) -> None:
+        self._windowContexts.pop(process.pid, None)
+
+    def isDetached(self, process: Process) -> bool:
+        return process.pid in self._windowContexts
+
+    def windowContextFor(self, process: Process) -> WindowContext | None:
+        return self._windowContexts.get(process.pid)
 
     # ── Process names ─────────────────────────────────────────────────────────
 
