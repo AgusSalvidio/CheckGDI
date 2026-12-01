@@ -198,6 +198,7 @@ class SettingsDialog:
         self._colorRow(disenoFrame, "Bisel claro", "bezelLightColor")
         self._colorRow(disenoFrame, "Bisel oscuro", "bezelDarkColor")
         self._colorRow(disenoFrame, "Anillo interior", "innerRingColor")
+        self._colorRow(disenoFrame, "Resplandor", "glowColor")
 
         agujaFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(agujaFrame, "Aguja")
@@ -324,7 +325,7 @@ class SettingsDialog:
         for title, field in (
             ("Mostrar marcas", "showTicks"), ("Mostrar números", "showNumbers"),
             ("Mostrar etiqueta", "showLabel"), ("Mostrar lectura", "showReadout"),
-            ("Mostrar sector de zonas", "showZoneSector"),
+            ("Mostrar sector de zonas", "showZoneSector"), ("Mostrar resplandor", "showGlow"),
         ):
             addCheckRow(
                 parent, title, lambda f=field: getattr(context.design(), f),
