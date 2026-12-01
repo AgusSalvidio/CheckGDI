@@ -18,6 +18,7 @@ from src.ui.palette import (
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
+from src.ui import gaugeStyles
 
 # Sweep goes clockwise from bottom-left (135°) through the top to bottom-right (405°=45°),
 # matching a classic automotive RPM dial.
@@ -372,9 +373,7 @@ def styleDefault(gaugeStyle: str, field: str) -> str:
 
 
 def defaultFontFamily(gaugeStyle: str) -> str:
-    if gaugeStyle in ("digital", "jdm", "telemetry"):
-        return "Consolas"
-    return _analogSpec(gaugeStyle).fontFamily
+    return _analogSpec(gaugeStyle).fontFamily if gaugeStyles.isAnalog(gaugeStyle) else "Consolas"
 
 
 def resolved(value: str, styleDefault: str) -> str:
@@ -638,15 +637,6 @@ def _drawDigital(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: 
 
 
 # ── Public entry point ───────────────────────────────────────────────────────────
-
-# Styles that are a wide horizontal band rather than a circular dial — the caller (window
-# sizing/aspect-lock code) uses this to avoid forcing a square container for them.
-RECTANGULAR_GAUGE_STYLES = {"jdm", "telemetry"}
-
-
-def isRectangularStyle(gaugeStyle: str) -> bool:
-    return gaugeStyle in RECTANGULAR_GAUGE_STYLES
-
 
 def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
     if not canvas.winfo_exists():

@@ -11,7 +11,7 @@ from src.ui.palette import BG_DARK, BG_CARD, BAR_BG, FG_HEADER, FG_MUTED, COLOR_
 from src.ui.widgets import (
     addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow, addNumberRow, addTextRow, addCheckRow,
 )
-from src.ui import gaugeColors
+from src.ui import gaugeColors, gaugeStyles
 
 FIXED_SIM_RESOLUTION = 10
 
@@ -190,16 +190,7 @@ class SettingsDialog:
 
         disenoFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(disenoFrame, "Diseño del tacómetro")
-        addDropdown(
-            disenoFrame, gaugeVar,
-            (
-                ("classic", "Clásico"), ("retro", "Retro"),
-                ("veglia", "Veglia"), ("ferrari", "Italiano"),
-                ("aston", "Británico"), ("jdm", "JDM"), ("telemetry", "Telemetría"),
-                ("digital", "Digital"),
-            ),
-            applyGauge,
-        )
+        addDropdown(disenoFrame, gaugeVar, gaugeStyles.choices(), applyGauge)
         self._colorRow(disenoFrame, "Dial", "dialColor")
         self._colorRow(disenoFrame, "Números", "numberColor")
         self._fontRow(disenoFrame, "Fuente", "fontFamily")

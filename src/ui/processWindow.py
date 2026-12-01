@@ -6,7 +6,7 @@ from typing import Callable
 
 from src.core.process import Process
 from src.ui import cards
-from src.ui import gaugeWidget
+from src.ui import gaugeStyles
 from src.ui.palette import BG_DARK
 from src.ui.renameDialog import RenameDialog
 from src.ui.settingsDialog import SettingsDialog
@@ -58,7 +58,7 @@ class ProcessWindow(tk.Toplevel):
     def _fitToView(self) -> None:
         """Sets the minimum size of the view in use, and an initial size when the view changes."""
         view = "bars" if self._context.viewStyle() != "gauge" else (
-            "rect" if gaugeWidget.isRectangularStyle(self._context.gaugeStyle()) else "round"
+            "rect" if gaugeStyles.isRectangular(self._context.gaugeStyle()) else "round"
         )
         if view == self._sizedFor:
             return
