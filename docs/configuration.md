@@ -73,7 +73,7 @@ Every other part of the design is `auto` (the style's own look) until you set it
 | `GAUGE_GLOW_COLOR`                                                               | The light behind the scale of `compact` and `amber`                      |
 | `GAUGE_LABEL_TEXT`                                                               | Label text (`auto` is the style's, e.g. `x1000`); write `\n` for a line break     |
 | `GAUGE_MAJOR_STEPS`                                                              | Number of numbered divisions on the scale, 2 to 20 (`0` is the style's own) |
-| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT`, `GAUGE_SHOW_ZONE_SECTOR`, `GAUGE_SHOW_GLOW` | `true` or `false`: show or hide each element (the sector is the filled warn/critical wedge of `american`; the glow is the light of `compact` and `amber`) |
+| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT`, `GAUGE_SHOW_ZONE_SECTOR`, `GAUGE_SHOW_GLOW` | `true` or `false`: show or hide each element (the sector fills the red zone of `american`, and while it shows the ticks keep their own color; the glow is the light of `compact` and `amber`) |
 | `GAUGE_LIT_COLOR`, `GAUGE_UNLIT_COLOR`                                           | `jdm` segments below the warn zone, and unlit segments / the `digital` ring's track |
 | `GAUGE_LED_ON_COLOR`, `GAUGE_LED_OFF_COLOR`                                      | `telemetry` shift lights                                                 |
 | `GAUGE_GRADIENT_LOW_COLOR`, `GAUGE_GRADIENT_MID_COLOR`, `GAUGE_GRADIENT_HIGH_COLOR` | `telemetry` bar-graph gradient                                        |
