@@ -2,11 +2,12 @@ from dataclasses import dataclass
 
 from src.core.process import Process
 
-DEMO_STEP = 0.02  # fraction of gdiMax the simulated needle advances per tick
-DEMO_INTERVAL_MS = 120
-HOLD_INTERVAL_MS = 60
-HOLD_STEP = 0.03  # fraction of gdiMax the held-rev simulation advances per tick while held
-HOLD_DECAY_STEP = 0.015  # fraction of gdiMax the held-rev simulation falls per tick after release
+# Small steps at short intervals keep the needle moving smoothly instead of jumping.
+DEMO_STEP = 0.005  # fraction of gdiMax the simulated needle advances per tick
+DEMO_INTERVAL_MS = 30
+HOLD_INTERVAL_MS = 30
+HOLD_STEP = 0.015  # fraction of gdiMax the held-rev simulation advances per tick while held
+HOLD_DECAY_STEP = 0.0075  # fraction of gdiMax the held-rev simulation falls per tick after release
 
 HOLD_NOTE = "test mode · hold the button to rev up"
 FIXED_NOTE = "test mode · fixed simulated value"
