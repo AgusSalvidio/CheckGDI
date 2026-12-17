@@ -18,6 +18,7 @@ AUTO_DESIGN_KEYS = {
     "bezelLightColor": "GAUGE_BEZEL_LIGHT_COLOR",
     "bezelDarkColor": "GAUGE_BEZEL_DARK_COLOR",
     "tickColor": "GAUGE_TICK_COLOR",
+    "majorTickColor": "GAUGE_MAJOR_TICK_COLOR",
     "hubRingColor": "GAUGE_HUB_RING_COLOR",
     "hubCapColor": "GAUGE_HUB_CAP_COLOR",
     "needleTailColor": "GAUGE_NEEDLE_TAIL_COLOR",

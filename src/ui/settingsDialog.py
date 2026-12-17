@@ -202,6 +202,7 @@ class SettingsDialog:
         self._colorRow(designFrame, "Numbers", "numberColor")
         self._fontRow(designFrame, "Font", "fontFamily")
         self._colorRow(designFrame, "Ticks", "tickColor")
+        self._colorRow(designFrame, "Major ticks", "majorTickColor")
         self._colorRow(designFrame, "Bezel light", "bezelLightColor")
         self._colorRow(designFrame, "Bezel dark", "bezelDarkColor")
         self._colorRow(designFrame, "Inner ring", "innerRingColor")

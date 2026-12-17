@@ -92,12 +92,37 @@ class CommonShapeTest(unittest.TestCase):
 
 
 class CompactTest(unittest.TestCase):
-    def testItHasAGlowAndACutFaceButNoSector(self):
+    def testItHasAGlowAndACutFace(self):
         spec = specOf("compact")
 
         self.assertIsNotNone(spec.glowColor)
         self.assertIsNotNone(spec.faceCut)
-        self.assertIsNone(spec.zoneSector)
+
+    def testTheRedZoneIsABarOnTheRimInsteadOfTintedTicks(self):
+        inner, outer = specOf("compact").zoneSector
+
+        self.assertGreater(inner, 0.85)
+        self.assertLessEqual(outer, 1.0)
+
+    def testItsMajorTicksAreWhiteOverARingOfRedOnes(self):
+        spec = specOf("compact")
+
+        self.assertGreater(luminance(spec.majorTickColor), 0.8)
+        self.assertGreater(int(spec.tickColor[1:3], 16), 180)
+        self.assertLess(int(spec.tickColor[3:5], 16), 80)
+
+    def testItHasABigDomedHub(self):
+        spec = specOf("compact")
+
+        self.assertEqual("dome", spec.hubStyle)
+        self.assertGreaterEqual(spec.hubRadiusRatio, 0.15)
+        self.assertLess(luminance(spec.hubRingColor), 0.1)
+
+    def testTheLabelSitsHighAndTheGlowCloseToTheHub(self):
+        spec = specOf("compact")
+
+        self.assertGreaterEqual(spec.labelYRatio, 0.55)
+        self.assertLessEqual(spec.glowRadiusRatio, 0.6)
 
     def testItIsLabelledLikeTheReference(self):
         self.assertIn("x1000", drawnTexts("compact"))

@@ -57,6 +57,7 @@ class GaugeDesign:
     showZoneSector: bool = True
     showGlow: bool = True
     glowColor: str = "auto"
+    majorTickColor: str = "auto"
     cardColor: str = "auto"
     cardTextColor: str = "auto"
     cardMutedColor: str = "auto"

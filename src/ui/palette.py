@@ -81,6 +81,8 @@ GAUGE_COMPACT_NUMBER      = "#f4f4f4"
 GAUGE_COMPACT_NEEDLE      = "#e9e9ec"
 GAUGE_COMPACT_GLOW        = "#a8120c"
 GAUGE_COMPACT_HUB         = "#dcdce0"
+GAUGE_COMPACT_HUB_RING    = "#0a0a0c"
+GAUGE_COMPACT_MAJOR_TICK  = "#f2f2f2"
 
 # "american" gauge style — muscle-car supercar cluster: silver housing, dark navy face, thin white
 # numbers and a filled red sector over the danger zone
