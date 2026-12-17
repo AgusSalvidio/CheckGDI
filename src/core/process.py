@@ -12,7 +12,7 @@ class Process:
     @classmethod
     def simulated(cls):
         """The stand-in process shown by the preview modes, which read no real process."""
-        return cls.composedOf(name="demo.exe", pid=0, exe="demo.exe", description="Vista previa (simulado)")
+        return cls.composedOf(name="demo.exe", pid=0, exe="demo.exe", description="Preview (simulated)")
 
     def displayName(self) -> str:
         return self.description or self.name

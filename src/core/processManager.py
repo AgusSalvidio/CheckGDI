@@ -1,5 +1,4 @@
 import psutil
-from ctypes import windll
 from src.core.process import Process
 
 
@@ -27,6 +26,8 @@ class ProcessManager:
         return results
 
     def gdiCountFor(self, process: Process) -> int | None:
+        from ctypes import windll  # Only exists on Windows
+
         handle = windll.kernel32.OpenProcess(0x400, 0, process.pid)
         if not handle:
             return None

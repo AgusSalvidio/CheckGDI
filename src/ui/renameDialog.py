@@ -34,7 +34,7 @@ class RenameDialog:
         self._entries = []
 
         tk.Label(
-            popup, text="Name of each process", bg=BG_DARK, fg=FG_HEADER,
+            popup, text="Name each process", bg=BG_DARK, fg=FG_HEADER,
             font=("Consolas", 10, "bold"), anchor="w", padx=14, pady=10,
         ).pack(fill="x")
 
@@ -73,7 +73,7 @@ class RenameDialog:
         suggestion = self._context.suggestedNameFor(process)
         if suggestion is not None:
             tk.Button(
-                row, text=f'Use "{suggestion}"', command=lambda v=var, s=suggestion: v.set(s),
+                row, text=f"Use “{suggestion}”", command=lambda v=var, s=suggestion: v.set(s),
                 bg=BAR_BG, fg=FG_HEADER, activebackground=BG_CARD, activeforeground=FG_HEADER,
                 font=("Consolas", 8), relief="flat", padx=6,
             ).pack(side="left", padx=(6, 0))

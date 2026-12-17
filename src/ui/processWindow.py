@@ -33,17 +33,25 @@ class ProcessWindow(tk.Toplevel):
         self._body = tk.Frame(self, bg=BG_DARK)
         self._body.pack(fill="both", expand=True)
         self._sizedFor: str | None = None
+        self._card = None
+        self._cardLayout: tuple | None = None
 
     def show(self, process: Process, count: int) -> None:
+        """Shows the new count on the card it has, unless something else changed and the card has to be built again."""
         self._process = process
-        for widget in self._body.winfo_children():
-            widget.destroy()
         self.title(self._context.displayNameFor(process))
         self._fitToView()
+        layout = cards.layoutOf(self._context, [process])
+        if layout == self._cardLayout:
+            self._card.show(count)
+            return
+        self._cardLayout = layout
+        for widget in self._body.winfo_children():
+            widget.destroy()
         if self._context.viewStyle() == "gauge":
-            cards.renderGaugeCard(self._body, process, count, self._context, compact=True)
+            self._card = cards.GaugeCard(self._body, process, count, self._context, compact=True)
         else:
-            cards.renderBarCard(self._body, process, count, self._context)
+            self._card = cards.BarCard(self._body, process, count, self._context)
 
     def _placeTools(self, floating: bool) -> None:
         """Floating over the gauge, or in a strip of their own over the bar card, which has no room for them."""
