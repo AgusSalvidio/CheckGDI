@@ -11,7 +11,7 @@ class SimulatedProcessTest(unittest.TestCase):
         self.assertEqual(0, process.pid)
 
     def testDisplaysAsSimulatedPreview(self):
-        self.assertEqual("Vista previa (simulado)", Process.simulated().displayName())
+        self.assertEqual("Preview (simulated)", Process.simulated().displayName())
 
 
 if __name__ == "__main__":

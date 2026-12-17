@@ -46,7 +46,7 @@ class DemoTest(unittest.TestCase):
 
         self.assertEqual("demo.exe", reading.results[0][0].name)
         self.assertEqual(120, reading.intervalMs)
-        self.assertEqual("modo de prueba · valores simulados", reading.note)
+        self.assertEqual("test mode · simulated values", reading.note)
 
     def testTurningItOnAgainRestartsFromZero(self):
         demo = sources()
@@ -94,7 +94,7 @@ class HoldRevTest(unittest.TestCase):
         reading = held.read()
 
         self.assertEqual(60, reading.intervalMs)
-        self.assertEqual("modo de prueba · mantené presionado para acelerar", reading.note)
+        self.assertEqual("test mode · hold the button to rev up", reading.note)
 
     def testItWinsOverEveryOtherSource(self):
         held = sources()
@@ -136,7 +136,7 @@ class HoldRevTest(unittest.TestCase):
 
         reading = held.read()
 
-        self.assertEqual("modo de prueba · valor fijo simulado", reading.note)
+        self.assertEqual("test mode · fixed simulated value", reading.note)
         self.assertIsNone(reading.intervalMs)
 
 
@@ -149,7 +149,7 @@ class FixedTest(unittest.TestCase):
 
         self.assertEqual([777], counts(reading))
         self.assertIsNone(reading.intervalMs)
-        self.assertEqual("modo de prueba · valor fijo simulado", reading.note)
+        self.assertEqual("test mode · fixed simulated value", reading.note)
 
     def testItWinsOverDemo(self):
         fixed = sources()

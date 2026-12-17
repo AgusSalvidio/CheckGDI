@@ -8,9 +8,9 @@ HOLD_INTERVAL_MS = 60
 HOLD_STEP = 0.03  # fraction of gdiMax the held-rev simulation advances per tick while held
 HOLD_DECAY_STEP = 0.015  # fraction of gdiMax the held-rev simulation falls per tick after release
 
-HOLD_NOTE = "modo de prueba · mantené presionado para acelerar"
-FIXED_NOTE = "modo de prueba · valor fijo simulado"
-DEMO_NOTE = "modo de prueba · valores simulados"
+HOLD_NOTE = "test mode · hold the button to rev up"
+FIXED_NOTE = "test mode · fixed simulated value"
+DEMO_NOTE = "test mode · simulated values"
 
 
 @dataclass(frozen=True)

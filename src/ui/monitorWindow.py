@@ -211,7 +211,7 @@ class MonitorWindow(tk.Tk):
         if not results:
             tk.Label(
                 self._body,
-                text="Todos los procesos están en ventanas propias" if reading.results else "No process found",
+                text="Every process is in a window of its own" if reading.results else "No process found",
                 bg=BG_DARK, fg=FG_EMPTY,
                 font=("Consolas", 10), pady=12,
             ).pack()
