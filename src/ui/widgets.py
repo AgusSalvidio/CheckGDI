@@ -1,6 +1,7 @@
 """Small, reusable Tkinter widget builders shared by the settings dialog (and anywhere
 else a themed collapsible section / radio group / color picker / slider is needed)."""
 
+import re
 import tkinter as tk
 from tkinter import colorchooser
 from typing import Callable, Iterable
@@ -129,9 +130,16 @@ def addColorPickerRow(parent: tk.Widget, title: str, resolve: Callable[[], str],
     ).pack(side="left")
 
 
+def typedInteger(text: str) -> int | None:
+    """The whole number written so far in a field, or None while it is empty or half written (e.g. "-")."""
+    text = text.strip()
+    return int(text) if re.fullmatch(r"-?\d+", text) else None
+
+
 def addNumberRow(parent: tk.Widget, title: str, getValue: Callable[[], int],
                   setValue: Callable[[int], None], onChange: Callable[[], None], lo: int, hi: int) -> None:
-    """An integer field. `setValue` may refuse a value with a ValueError; the field then shows the current one."""
+    """An integer field that applies each whole number as it is typed. `setValue` may refuse a value with a
+    ValueError; the field keeps what was typed, and shows the current value on Enter or when it loses focus."""
     row = tk.Frame(parent, bg=BG_DARK)
     row.pack(fill="x", padx=16, pady=3)
     tk.Label(
@@ -140,21 +148,28 @@ def addNumberRow(parent: tk.Widget, title: str, getValue: Callable[[], int],
 
     var = tk.StringVar(value=str(getValue()))
 
-    def apply(_event=None) -> None:
+    def apply(*_) -> None:
+        value = typedInteger(var.get())
+        if value is None:
+            return
         try:
-            setValue(int(var.get()))
+            setValue(value)
         except ValueError:
-            pass
-        var.set(str(getValue()))
+            return
         onChange()
 
+    def showCurrent(_event=None) -> None:
+        var.set(str(getValue()))
+
+    # The arrows write the variable too, so this one trace applies both what is typed and what the arrows set.
+    var.trace_add("write", apply)
     spinbox = tk.Spinbox(
-        row, from_=lo, to=hi, textvariable=var, command=apply, width=8, bg=BG_CARD, fg=FG_HEADER,
+        row, from_=lo, to=hi, textvariable=var, width=8, bg=BG_CARD, fg=FG_HEADER,
         insertbackground=FG_HEADER, buttonbackground=BG_CARD, relief="flat", font=("Consolas", 9),
     )
     spinbox.pack(side="left")
-    spinbox.bind("<Return>", apply)
-    spinbox.bind("<FocusOut>", apply)
+    spinbox.bind("<Return>", showCurrent)
+    spinbox.bind("<FocusOut>", showCurrent)
 
 
 def addTextRow(parent: tk.Widget, title: str, getValue: Callable[[], str],
@@ -167,17 +182,16 @@ def addTextRow(parent: tk.Widget, title: str, getValue: Callable[[], str],
 
     var = tk.StringVar(value=getValue())
 
-    def apply(_event=None) -> None:
+    def apply(*_) -> None:
         setValue(var.get())
         onChange()
 
-    entry = tk.Entry(
+    # Applied on every keystroke, so the change shows while it is typed.
+    var.trace_add("write", apply)
+    tk.Entry(
         row, textvariable=var, bg=BG_CARD, fg=FG_HEADER, insertbackground=FG_HEADER,
         relief="flat", font=("Consolas", 9),
-    )
-    entry.pack(side="left", fill="x", expand=True)
-    entry.bind("<Return>", apply)
-    entry.bind("<FocusOut>", apply)
+    ).pack(side="left", fill="x", expand=True)
 
 
 def addCheckRow(parent: tk.Widget, title: str, getValue: Callable[[], bool],

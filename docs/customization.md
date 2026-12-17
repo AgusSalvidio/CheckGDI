@@ -20,13 +20,17 @@ Everything on this page can be changed live from the ⚙ button, without restart
 | `veglia`    | Black face with yellow markings, 0 at 3 o'clock, numbers in thousands (`x1000`)        |
 | `ferrari`   | Red face with a wide sweep, 0 at 6 o'clock                                             |
 | `aston`     | Gunmetal face, chrome bezel, thin needle, counter-clockwise scale                      |
+| `compact`   | Silver bezel and black face, cut flat at the bottom; red ticks with white major ones, a red bar over the red zone, a big domed hub and a red glow around it |
+| `american`  | D-shaped silver housing, dark navy face, thin white numbers and a filled red sector over the red zone |
+| `amber`     | Pale face with black numbers, black bezel and an orange glow over the whole face        |
+| `german`    | Black face with a thick black bezel, white numbers and a bright orange needle           |
 | `jdm`       | Horizontal bar of segments, no needle                                                  |
 | `telemetry` | Shift-light LEDs over a gradient bar graph, with a big readout                         |
 | `digital`   | Modern LCD progress ring with a big digital readout, no needle                         |
 
 ## Needle styles
 
-These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`).
+These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`). With **Auto** each design uses its own: `slim` for `american` and `german`, `classic` for the rest.
 
 | Style     | Look                                                             |
 |-----------|------------------------------------------------------------------|
@@ -44,10 +48,10 @@ The ⚙ button opens the Settings window, organized in tabs on the left. Every c
 |------------------|-----------------------------------------------------------------------------------------------------------|
 | **View**         | Bars or gauge, and whether separate windows are reopened on start                                         |
 | **Profiles**     | Switch, create, rename and delete profiles (see below)                                                    |
-| **Design**       | Gauge style; dial, number, tick, bezel (both tones) and inner-ring colors; the font                       |
+| **Design**       | Gauge style; dial, number, tick, major tick, bezel (both tones), inner-ring and glow colors; the font     |
 | **Needle**       | Needle style, color, tail color, hub (ring and cap) and thickness                                         |
 | **Zones**        | Multicolor or mono tick mode and its accent color; the yellow and red thresholds; the color of each zone |
-| **Scale & text** | Label text, font and color; number of scale divisions; whether to show ticks, numbers, label and readout |
+| **Scale & text** | Label text, font and color; number of scale divisions; whether to show ticks, numbers, label, readout, zone sector and glow |
 | **Bars & LEDs**  | Segment, LED and gradient colors of `jdm`, `telemetry` and `digital`                                      |
 | **Cards**        | Card background, text and font; progress bar track and percentage colors                                 |
 | **Testing**      | Simulated values to preview a design without a real process (see below)                                 |

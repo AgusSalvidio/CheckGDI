@@ -9,6 +9,8 @@ SWITCH_KEYS = {
     "showNumbers": "GAUGE_SHOW_NUMBERS",
     "showLabel": "GAUGE_SHOW_LABEL",
     "showReadout": "GAUGE_SHOW_READOUT",
+    "showZoneSector": "GAUGE_SHOW_ZONE_SECTOR",
+    "showGlow": "GAUGE_SHOW_GLOW",
 }
 
 # Design values that are "auto" (the gauge style's own) unless the environment sets them.
@@ -16,6 +18,7 @@ AUTO_DESIGN_KEYS = {
     "bezelLightColor": "GAUGE_BEZEL_LIGHT_COLOR",
     "bezelDarkColor": "GAUGE_BEZEL_DARK_COLOR",
     "tickColor": "GAUGE_TICK_COLOR",
+    "majorTickColor": "GAUGE_MAJOR_TICK_COLOR",
     "hubRingColor": "GAUGE_HUB_RING_COLOR",
     "hubCapColor": "GAUGE_HUB_CAP_COLOR",
     "needleTailColor": "GAUGE_NEEDLE_TAIL_COLOR",
@@ -28,6 +31,7 @@ AUTO_DESIGN_KEYS = {
     "gradientLowColor": "GAUGE_GRADIENT_LOW_COLOR",
     "gradientMidColor": "GAUGE_GRADIENT_MID_COLOR",
     "gradientHighColor": "GAUGE_GRADIENT_HIGH_COLOR",
+    "glowColor": "GAUGE_GLOW_COLOR",
     "labelFontFamily": "GAUGE_LABEL_FONT_FAMILY",
     "cardColor": "GAUGE_CARD_COLOR",
     "cardTextColor": "GAUGE_CARD_TEXT_COLOR",
@@ -116,7 +120,7 @@ class ConfigManager:
         return self._str("GAUGE_STYLE", "classic")
 
     def needleStyle(self) -> str:
-        return self._str("NEEDLE_STYLE", "classic")
+        return self._str("NEEDLE_STYLE", "auto")
 
     def needleColor(self) -> str:
         return self._str("NEEDLE_COLOR", "auto")

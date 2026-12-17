@@ -71,3 +71,46 @@ GAUGE_TELEMETRY_LED_ON    = "#ef4444"
 GAUGE_TELEMETRY_LED_OFF   = "#2a2a30"
 GAUGE_TELEMETRY_NUMBER    = "#f5f5f5"
 
+# "compact" gauge style — sport-compact cluster: wide silver bezel, black face cut flat at the bottom,
+# white numbers, red tick ring and a red glow around the hub
+GAUGE_COMPACT_FACE        = "#0c0c0e"
+GAUGE_COMPACT_BEZEL_LIGHT = "#dcdce0"
+GAUGE_COMPACT_BEZEL_DARK  = "#8a8a90"
+GAUGE_COMPACT_TICK        = "#e0261c"
+GAUGE_COMPACT_NUMBER      = "#f4f4f4"
+GAUGE_COMPACT_NEEDLE      = "#e9e9ec"
+GAUGE_COMPACT_GLOW        = "#a8120c"
+GAUGE_COMPACT_HUB         = "#dcdce0"
+GAUGE_COMPACT_HUB_RING    = "#0a0a0c"
+GAUGE_COMPACT_MAJOR_TICK  = "#f2f2f2"
+
+# "american" gauge style — muscle-car supercar cluster: silver housing, dark navy face, thin white
+# numbers and a filled red sector over the danger zone
+GAUGE_AMERICAN_FACE        = "#15151f"
+GAUGE_AMERICAN_BEZEL_LIGHT = "#d6d7da"
+GAUGE_AMERICAN_BEZEL_DARK  = "#9a9b9f"
+GAUGE_AMERICAN_TICK        = "#f0f0f2"
+GAUGE_AMERICAN_NUMBER      = "#f0f0f2"
+GAUGE_AMERICAN_NEEDLE      = "#fafafa"
+GAUGE_AMERICAN_HUB         = "#1d1d28"
+
+# "amber" gauge style — British roadster cluster: pale face, black numbers, black bezel and an orange
+# backlight glowing over the whole face
+GAUGE_AMBER_FACE        = "#e8e4da"
+GAUGE_AMBER_BEZEL_LIGHT = "#3a3a3a"
+GAUGE_AMBER_BEZEL_DARK  = "#0e0e0e"
+GAUGE_AMBER_TICK        = "#1a1a1a"
+GAUGE_AMBER_NUMBER      = "#141414"
+GAUGE_AMBER_NEEDLE      = "#ff7a12"
+GAUGE_AMBER_GLOW        = "#ff9a2e"
+GAUGE_AMBER_HUB         = "#2a2a2a"
+
+# "german" gauge style — classic German sports-car tachometer: black face and thick black bezel, white
+# numbers and a bright orange needle
+GAUGE_GERMAN_FACE        = "#121212"
+GAUGE_GERMAN_BEZEL_LIGHT = "#2c2c2c"
+GAUGE_GERMAN_BEZEL_DARK  = "#060606"
+GAUGE_GERMAN_TICK        = "#ececec"
+GAUGE_GERMAN_NUMBER      = "#f2f2f2"
+GAUGE_GERMAN_NEEDLE      = "#ff5a1a"
+GAUGE_GERMAN_HUB         = "#1c1c1c"

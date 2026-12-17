@@ -33,13 +33,13 @@ class FontsAndTextsTest(unittest.TestCase):
     def testTheLabelHasItsOwnFontAndTheNumbersKeepTheirs(self):
         canvas = drawn("classic", fontFamily="Consolas", labelFontFamily="Impact")
 
-        self.assertEqual("Impact", fontOf(canvas, "GDI\nx1000")[0])
+        self.assertEqual("Impact", fontOf(canvas, "x1000")[0])
         self.assertEqual("Consolas", fontOf(canvas, "1234")[0])
 
     def testTheLabelFollowsTheNumberFontByDefault(self):
         canvas = drawn("classic", fontFamily="Consolas")
 
-        self.assertEqual("Consolas", fontOf(canvas, "GDI\nx1000")[0])
+        self.assertEqual("Consolas", fontOf(canvas, "x1000")[0])
 
     def testTheLabelTextCanBeReplacedInEveryStyle(self):
         for style in ALL_STYLES:
@@ -47,8 +47,8 @@ class FontsAndTextsTest(unittest.TestCase):
                 self.assertIn("MY TEXT", texts(drawn(style, labelText="MY TEXT")))
 
     def testTheStyleLabelIsUsedWhenTheTextIsAuto(self):
-        self.assertIn("GDI\nx1000", texts(drawn("classic")))
-        self.assertIn("RPM\nX1000", texts(drawn("aston")))
+        self.assertIn("x1000", texts(drawn("classic")))
+        self.assertIn("X1000", texts(drawn("aston")))
 
 
 class ScaleStepsTest(unittest.TestCase):

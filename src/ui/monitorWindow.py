@@ -3,7 +3,7 @@ import tkinter as tk
 
 from src.ui.palette import BG_DARK, FG_HEADER, FG_EMPTY
 from src.ui import cards
-from src.ui import gaugeWidget
+from src.ui import gaugeStyles
 from src.ui.settingsDialog import SettingsDialog
 from src.ui.processWindow import ProcessWindow
 from src.ui.renameDialog import RenameDialog
@@ -108,7 +108,7 @@ class MonitorWindow(tk.Tk):
 
     def _renderProcess(self, process: Process, count: int, compact: bool):
         if self._context.viewStyle() == "gauge":
-            if gaugeWidget.isRectangularStyle(self._context.gaugeStyle()):
+            if gaugeStyles.isRectangular(self._context.gaugeStyle()):
                 self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
             else:
                 self.minsize(*GAUGE_VIEW_MINSIZE)
@@ -203,7 +203,7 @@ class MonitorWindow(tk.Tk):
         self._groupProcesses = [process for process, _ in results]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
-        squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
+        squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.gaugeStyle())
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)
         self._showCards(results, singleGauge, bool(reading.results))

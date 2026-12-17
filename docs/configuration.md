@@ -45,8 +45,8 @@ These apply when `VIEW_STYLE=gauge`. See [Customization](customization.md#gauge-
 
 | Variable                   | Default      | Description                                                                                          |
 |----------------------------|--------------|------------------------------------------------------------------------------------------------------|
-| `GAUGE_STYLE`              | `classic`    | `classic`, `retro`, `veglia`, `ferrari`, `aston`, `jdm`, `telemetry` or `digital`                    |
-| `NEEDLE_STYLE`             | `classic`    | Needle shape for the analog designs: `classic`, `sport`, `twin`, `line` or `slim`                    |
+| `GAUGE_STYLE`              | `classic`    | `classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`, `jdm`, `telemetry` or `digital` |
+| `NEEDLE_STYLE`             | `auto`       | Needle shape for the analog designs: `auto` (each design's own), `classic`, `sport`, `twin`, `line` or `slim` |
 | `NEEDLE_COLOR`             | `auto`       | `auto` (style default) or a hex color like `#ff6600`                                                  |
 | `NEEDLE_THICKNESS`         | `1.0`        | Needle thickness multiplier for the analog designs, from `0.5` (thin) to `3.0` (thick)               |
 | `GAUGE_ZONE_MODE`          | `multicolor` | Tick coloring: `multicolor` (zone colors) or `mono` (a single accent color, BMW-style)               |
@@ -68,11 +68,13 @@ Every other part of the design is `auto` (the style's own look) until you set it
 |----------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | `GAUGE_BEZEL_LIGHT_COLOR`, `GAUGE_BEZEL_DARK_COLOR`                              | The two tones of the bezel (the ring around the face)                    |
 | `GAUGE_TICK_COLOR`, `GAUGE_INNER_RING_COLOR`                                     | Tick marks outside the warn zone; the thin ring inside the face          |
+| `GAUGE_MAJOR_TICK_COLOR`                                                         | The numbered ticks (default: the style's own, or the tick color)        |
 | `GAUGE_HUB_RING_COLOR`, `GAUGE_HUB_CAP_COLOR`, `GAUGE_NEEDLE_TAIL_COLOR`         | Needle hub (ring and cap) and the needle tail                            |
 | `GAUGE_LABEL_COLOR`, `GAUGE_LABEL_FONT_FAMILY`                                   | Color and font of the label (default: the same as the numbers)           |
-| `GAUGE_LABEL_TEXT`                                                               | Label text (`auto` is the style's, e.g. `GDI x1000`); write `\n` for a line break |
+| `GAUGE_GLOW_COLOR`                                                               | The light behind the scale of `compact` and `amber`                      |
+| `GAUGE_LABEL_TEXT`                                                               | Label text (`auto` is the style's, e.g. `x1000`); write `\n` for a line break     |
 | `GAUGE_MAJOR_STEPS`                                                              | Number of numbered divisions on the scale, 2 to 20 (`0` is the style's own) |
-| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT` | `true` or `false`: show or hide each element                           |
+| `GAUGE_SHOW_TICKS`, `GAUGE_SHOW_NUMBERS`, `GAUGE_SHOW_LABEL`, `GAUGE_SHOW_READOUT`, `GAUGE_SHOW_ZONE_SECTOR`, `GAUGE_SHOW_GLOW` | `true` or `false`: show or hide each element (the sector fills the red zone: a wedge in `american`, a bar on the rim in `compact`; while it shows, the ticks keep their own color; the glow is the light of `compact` and `amber`) |
 | `GAUGE_LIT_COLOR`, `GAUGE_UNLIT_COLOR`                                           | `jdm` segments below the warn zone, and unlit segments / the `digital` ring's track |
 | `GAUGE_LED_ON_COLOR`, `GAUGE_LED_OFF_COLOR`                                      | `telemetry` shift lights                                                 |
 | `GAUGE_GRADIENT_LOW_COLOR`, `GAUGE_GRADIENT_MID_COLOR`, `GAUGE_GRADIENT_HIGH_COLOR` | `telemetry` bar-graph gradient                                        |
