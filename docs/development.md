@@ -2,9 +2,48 @@
 
 [← Back to README](../README.md)
 
+CheckGDI monitors Windows, but you can work on it from any OS. On Windows, follow [Installation](installation.md). On Linux or macOS, see [Working from Linux or macOS](#working-from-linux-or-macos) below.
+
+## Working from Linux or macOS
+
+GDI only exists on Windows, so anywhere else the app runs against **simulated processes** instead of real ones. Everything else is the same app: cards, gauges, colors, profiles, process names, separate windows and notifications.
+
+### Setup
+
+1. Install Tk for your system's Python, which most distributions package separately:
+
+   | System                  | Command                              |
+   |-------------------------|--------------------------------------|
+   | Arch, Manjaro           | `sudo pacman -S tk`                  |
+   | Debian, Ubuntu          | `sudo apt install python3-tk`        |
+   | Fedora                  | `sudo dnf install python3-tkinter`   |
+   | macOS (Homebrew Python) | `brew install python-tk`             |
+
+2. Create the virtual environment and install the dependencies. `pywin32` is skipped outside Windows.
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   cp .env.example .env
+   python main.py
+   ```
+
+### What you get
+
+- Each name in `PROCESS_NAMES` runs as two simulated instances, shown as `<name> (simulated)`:
+  - one whose GDI count stays steady, in the green zone;
+  - one that leaks: its count climbs through the yellow and red zones until it reaches the 10,000 limit, then starts over.
+- The PIDs stay the same while the app runs, so process names and separate windows behave as they do on Windows.
+- Notifications are sent through `notify-send`, which comes with most Linux desktops. Where it is missing, as on macOS, they are skipped.
+
+Set `POLL_INTERVAL=1` in `.env` to watch the leaking instance reach red in under a minute. The **Testing** tab of the Settings window works the same on every OS.
+
+So far this has been tried on Linux only.
+
 ## Running the tests
 
-The tests use the standard library's `unittest`, so they need nothing beyond the app's own dependencies. From the project root, with the virtual environment active:
+The tests use the standard library's `unittest`, so they need nothing beyond the app's own dependencies, and they run on any OS. From the project root, with the virtual environment active:
 
 ```cmd
 python -m unittest discover -s tests
@@ -27,7 +66,9 @@ src/
     settingsStore.py        Reads and writes .gdi_monitor_settings.json
   core/
     process.py              A monitored process (name, PID, executable, description)
+    processManagers.py      Picks the real processes on Windows, simulated ones elsewhere
     processManager.py       Finds processes by name and reads their GDI count (Win32)
+    simulatedProcessManager.py  Steady and leaking stand-in processes for other OSes
     processChecker.py       Polls every process and sends notifications past the critical threshold
     resultSources.py        Where the numbers come from: real processes or the Testing simulations
     gaugeDesign.py          Everything a profile decides about how the gauge looks
@@ -37,7 +78,9 @@ src/
     windowContext.py        The own design of a separate window
   notifications/
     notifiableEvent.py      The contents of a notification
-    notifier.py             Windows tray balloon notifications (pywin32)
+    notifiers.py            Picks tray balloons on Windows, notify-send elsewhere
+    trayBalloonNotifier.py  Windows tray balloon notifications (pywin32)
+    notifySendNotifier.py   Linux desktop notifications through notify-send
   ui/
     monitorWindow.py        The main window
     processWindow.py        A separate window for a single process
@@ -55,7 +98,8 @@ assets/                     Logo
 
 ## How it fits together
 
-- **`ApplicationContext`** is the single object the UI talks to. It owns the active design, the profiles, the process names and the separate windows, and delegates to `ProcessManager`, `ConfigManager`, `SettingsStore` and the notifier. All four can be passed in, which is how the tests replace the Win32 parts with fakes.
+- **`ApplicationContext`** is the single object the UI talks to. It owns the active design, the profiles, the process names and the separate windows, and delegates to a process manager, `ConfigManager`, `SettingsStore` and a notifier. All four can be passed in, which is how the tests replace the Win32 parts with fakes.
+- **Platform**: the only Windows-specific code is reading GDI counts and executable descriptions (`ProcessManager`) and the tray balloons (`TrayBalloonNotifier`). `processManagerFor()` and `notifierFor()` pick them on Windows and the stand-ins anywhere else, and the Win32 modules are imported only where they are used, so every module loads on any OS.
 - **Designs** are immutable `GaugeDesign` values. A value of `"auto"` means "the style's own default", resolved at draw time by `gaugeColors`. Changing a setting replaces the design with a new one (`design.replacing(...)`).
 - **Profiles** are named designs stored in `.gdi_monitor_settings.json`. A profile saved by an older version is filled in from the `.env` design, so new settings never break an existing file.
 - **Edit sessions**: opening the Settings window calls `beginEditSession()`, which snapshots the state and stops writing to disk. **Save** calls `commitEditSession()`; **Cancel** calls `cancelEditSession()` and restores the snapshot. Process names, separate windows and the window position are written straight to disk instead, outside any session.

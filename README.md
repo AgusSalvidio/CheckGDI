@@ -29,6 +29,8 @@ python main.py
 
 Set `PROCESS_NAMES` in `.env` to the processes you want to watch before starting the app.
 
+Working on the code from Linux or macOS? The app runs there with simulated processes: see [Development](docs/development.md#working-from-linux-or-macos).
+
 ## Documentation
 
 | Guide | What it covers |
