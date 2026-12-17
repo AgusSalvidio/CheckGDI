@@ -8,7 +8,7 @@ import win32gui
 _WM_TRAYICON = win32con.WM_USER + 20
 
 
-class Notifier:
+class TrayBalloonNotifier:
     """Shows Windows tray balloon notifications.
 
     Unlike plyer's Windows backend, this explicitly removes the tray icon
