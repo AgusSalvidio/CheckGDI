@@ -31,13 +31,11 @@ GDI only exists on Windows, so anywhere else the app runs against **simulated pr
 
 ### What you get
 
-- Each name in `PROCESS_NAMES` runs as two simulated instances, shown as `<name> (simulated)`:
-  - one whose GDI count stays steady, in the green zone;
-  - one that leaks: its count climbs through the yellow and red zones until it reaches the 10,000 limit, then starts over.
+- Each name in `PROCESS_NAMES` runs as one simulated process, shown as `<name> (simulated)`. It leaks: its GDI count climbs through the yellow and red zones until it reaches the 10,000 limit, then starts over. List several names (`PROCESS_NAMES=abt,bell`) to get several cards.
 - The PIDs stay the same while the app runs, so process names and separate windows behave as they do on Windows.
 - Notifications are sent through `notify-send`, which comes with most Linux desktops. Where it is missing, as on macOS, they are skipped.
 
-Set `POLL_INTERVAL=1` in `.env` to watch the leaking instance reach red in under a minute. The **Testing** tab of the Settings window works the same on every OS.
+Set `POLL_INTERVAL=1` in `.env` to watch it reach red in under a minute. The **Testing** tab of the Settings window works the same on every OS.
 
 So far this has been tried on Linux only.
 
@@ -86,6 +84,7 @@ src/
     processWindow.py        A separate window for a single process
     cards.py                Bar and gauge cards
     gaugeWidget.py          Drawing of every gauge style and needle
+    reusingCanvas.py        Redraws a gauge keeping its text items, which are slow to create on Linux
     gaugeColors.py          Resolves "auto" colors and fonts to the style's defaults
     settingsDialog.py       The Settings window and its tabs
     renameDialog.py         The process names window
@@ -104,7 +103,8 @@ assets/                     Logo
 - **Profiles** are named designs stored in `.gdi_monitor_settings.json`. A profile saved by an older version is filled in from the `.env` design, so new settings never break an existing file.
 - **Edit sessions**: opening the Settings window calls `beginEditSession()`, which snapshots the state and stops writing to disk. **Save** calls `commitEditSession()`; **Cancel** calls `cancelEditSession()` and restores the snapshot. Process names, separate windows and the window position are written straight to disk instead, outside any session.
 - **Separate windows** get a `WindowContext`: it holds its own design and forwards everything else to the `ApplicationContext`.
-- **Polling**: `MonitorWindow` asks `ResultSources` for a reading on every tick. A reading carries the results, an optional note for the footer (set while a simulation runs) and when to read again.
+- **Polling**: `MonitorWindow` asks `ResultSources` for a reading on every tick. A reading carries the results, an optional note for the footer (set while a simulation runs) and when to read again. The time a refresh takes counts towards that interval, so the Testing previews keep their pace.
+- **Cards** are built once and then shown each new count (`card.show(count)`). They are only built again when something else they are made from changes: the processes, their names, the view or the design (`cards.layoutOf`). Rebuilding them on every reading made the previews stutter.
 
 ## Code style
 

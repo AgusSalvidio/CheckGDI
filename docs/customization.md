@@ -52,7 +52,7 @@ The ⚙ button opens the Settings window, organized in tabs on the left. Every c
 | **Cards**        | Card background, text and font; progress bar track and percentage colors                                 |
 | **Testing**      | Simulated values to preview a design without a real process (see below)                                 |
 
-The gauge-only tabs are disabled while the view is set to bars.
+Design, Needle, Zones, Scale & text and Bars & LEDs only apply to the gauge view, so they are disabled while the view is set to bars.
 
 In a separate window, ⚙ only shows the tabs that belong to that window's own design (Design, Needle, Zones, Scale & text, Bars & LEDs and Cards).
 
