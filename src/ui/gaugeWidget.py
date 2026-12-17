@@ -426,7 +426,8 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         hubRingColor=GAUGE_AMERICAN_HUB, hubCapColor=GAUGE_AMERICAN_HUB,
         labelText="x 1000", labelYRatio=-0.45, labelFontRatio=0.06, numberFontRatio=0.12,
         angleStart=150.0, angleSweep=240.0,
-        zoneSector=(0.0, 0.8), readoutYRatio=-0.38,
+        # D-shaped housing: flat at the bottom, just under the 0 and the top of the scale.
+        zoneSector=(0.0, 0.8), readoutYRatio=-0.38, faceCut=0.58,
     ),
     "amber": AnalogGaugeSpec(
         bezelLight=GAUGE_AMBER_BEZEL_LIGHT, bezelDark=GAUGE_AMBER_BEZEL_DARK, bezelRings=10,

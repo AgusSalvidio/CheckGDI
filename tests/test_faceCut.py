@@ -1,4 +1,3 @@
-import math
 import unittest
 from dataclasses import replace
 from unittest.mock import MagicMock, patch
@@ -92,12 +91,6 @@ class CutDialTest(unittest.TestCase):
 
 
 class CompactTest(unittest.TestCase):
-    def testItsScaleEndsAboveTheCut(self):
-        spec = gaugeWidget.ANALOG_GAUGE_SPECS["compact"]
-
-        for angle in (spec.angleStart, spec.angleStart + spec.angleSweep):
-            self.assertLess(math.sin(math.radians(angle)), spec.faceCut)
-
     def testItHasAThinnerBezelThanBefore(self):
         self.assertGreaterEqual(gaugeWidget.ANALOG_GAUGE_SPECS["compact"].faceRadiusRatio, 0.9)
 

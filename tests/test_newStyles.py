@@ -1,3 +1,4 @@
+import math
 import unittest
 from unittest.mock import MagicMock
 
@@ -36,6 +37,25 @@ class LabelAndReadoutTest(unittest.TestCase):
         for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
             with self.subTest(style=key):
                 self.assertGreaterEqual(abs(spec.readoutYRatio), 0.2)
+
+
+class CutDialsTest(unittest.TestCase):
+    """A dial cut flat at the bottom keeps everything it shows above the cut."""
+
+    def cutSpecs(self):
+        return {key: spec for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items() if spec.faceCut is not None}
+
+    def testTheScaleEndsAboveTheCut(self):
+        for key, spec in self.cutSpecs().items():
+            with self.subTest(style=key):
+                for angle in (spec.angleStart, spec.angleStart + spec.angleSweep):
+                    self.assertLess(math.sin(math.radians(angle)), spec.faceCut)
+
+    def testTheLabelAndTheReadoutStayAboveTheCut(self):
+        for key, spec in self.cutSpecs().items():
+            with self.subTest(style=key):
+                self.assertLess(-spec.labelYRatio, spec.faceCut - 0.05)
+                self.assertLess(spec.readoutYRatio, spec.faceCut - 0.05)
 
 
 class CommonShapeTest(unittest.TestCase):
@@ -90,12 +110,14 @@ class CompactTest(unittest.TestCase):
 
 
 class AmericanTest(unittest.TestCase):
-    def testItFillsTheDangerZonesAsASectorAndHasNoGlowOrCut(self):
+    def testItFillsTheDangerZoneAsASectorAndHasNoGlow(self):
         spec = specOf("american")
 
         self.assertIsNotNone(spec.zoneSector)
         self.assertIsNone(spec.glowColor)
-        self.assertIsNone(spec.faceCut)
+
+    def testItIsShapedLikeADWithAFlatBottom(self):
+        self.assertIsNotNone(specOf("american").faceCut)
 
     def testTheSectorIsAWedgeFromTheHubThatStaysInsideTheNumbers(self):
         inner, outer = specOf("american").zoneSector

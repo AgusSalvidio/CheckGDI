@@ -21,7 +21,7 @@ Everything on this page can be changed live from the ⚙ button, without restart
 | `ferrari`   | Red face with a wide sweep, 0 at 6 o'clock                                             |
 | `aston`     | Gunmetal face, chrome bezel, thin needle, counter-clockwise scale                      |
 | `compact`   | Silver bezel and black face, cut flat at the bottom; red tick ring and red glow around the hub |
-| `american`  | Silver housing, dark navy face, thin white numbers and a filled red sector over the danger zone |
+| `american`  | D-shaped silver housing, dark navy face, thin white numbers and a filled red sector over the red zone |
 | `amber`     | Pale face with black numbers, black bezel and an orange glow over the whole face        |
 | `german`    | Black face with a thick black bezel, white numbers and a bright orange needle           |
 | `jdm`       | Horizontal bar of segments, no needle                                                  |
