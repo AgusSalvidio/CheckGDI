@@ -22,6 +22,22 @@ def drawnTexts(key, count=4321, **changes):
     return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
 
 
+class LabelAndReadoutTest(unittest.TestCase):
+    """The label and the count must not read as one block: they sit on opposite sides of the hub."""
+
+    def testTheyAreOnOppositeSidesOfTheHubInEveryAnalogStyle(self):
+        for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+            with self.subTest(style=key):
+                labelAbove = spec.labelYRatio > 0
+                readoutAbove = spec.readoutYRatio < 0
+                self.assertNotEqual(labelAbove, readoutAbove)
+
+    def testTheReadoutKeepsClearOfTheHub(self):
+        for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+            with self.subTest(style=key):
+                self.assertGreaterEqual(abs(spec.readoutYRatio), 0.2)
+
+
 class CommonShapeTest(unittest.TestCase):
     """What every style copied from a reference photo must satisfy."""
 
@@ -92,7 +108,6 @@ class AmericanTest(unittest.TestCase):
 
         self.assertIn("x 1000", drawnTexts("american"))
         self.assertLess(spec.labelYRatio, 0)
-        self.assertGreater(spec.readoutYRatio, -spec.labelYRatio)
 
 
 class AmberTest(unittest.TestCase):

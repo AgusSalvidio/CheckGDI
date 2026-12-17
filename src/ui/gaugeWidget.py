@@ -413,11 +413,12 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         tickColor=GAUGE_COMPACT_TICK, numberColor=GAUGE_COMPACT_NUMBER, fontFamily="Bahnschrift", thinTicks=False,
         needleColor=GAUGE_COMPACT_NEEDLE, needleTailColor=GAUGE_COMPACT_NEEDLE, needleLengthRatio=0.98,
         hubRingColor=GAUGE_COMPACT_HUB, hubCapColor=GAUGE_COMPACT_BEZEL_DARK,
-        labelText=THOUSANDS_LABEL, labelYRatio=0.5, labelFontRatio=0.07, numberFontRatio=0.13,
+        labelText=THOUSANDS_LABEL, labelYRatio=0.5, labelFontRatio=0.07, numberFontRatio=0.11,
         # Wide scale that starts just under the horizontal on the left and ends the same way on the right.
         angleStart=170.0, angleSweep=200.0,
         glowColor=GAUGE_COMPACT_GLOW, glowRadiusRatio=0.8,
-        faceCut=0.2, readoutYRatio=-0.28,
+        # Cut low enough for the count to fit between the hub and the cut, under the label.
+        faceCut=0.42, readoutYRatio=0.3,
     ),
     "american": AnalogGaugeSpec(
         bezelLight=GAUGE_AMERICAN_BEZEL_LIGHT, bezelDark=GAUGE_AMERICAN_BEZEL_DARK, bezelRings=14,
@@ -427,7 +428,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         hubRingColor=GAUGE_AMERICAN_HUB, hubCapColor=GAUGE_AMERICAN_HUB,
         labelText="x 1000", labelYRatio=-0.45, labelFontRatio=0.06, numberFontRatio=0.12,
         angleStart=150.0, angleSweep=240.0,
-        zoneSector=(0.0, 0.8), readoutYRatio=0.65,
+        zoneSector=(0.0, 0.8), readoutYRatio=-0.38,
     ),
     "amber": AnalogGaugeSpec(
         bezelLight=GAUGE_AMBER_BEZEL_LIGHT, bezelDark=GAUGE_AMBER_BEZEL_DARK, bezelRings=10,
@@ -437,7 +438,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         hubRingColor=GAUGE_AMBER_HUB, hubCapColor=GAUGE_AMBER_NEEDLE,
         labelText=THOUSANDS_LABEL, labelYRatio=-0.38, labelFontRatio=0.07, numberFontRatio=0.12,
         angleStart=140.0, angleSweep=260.0,
-        glowColor=GAUGE_AMBER_GLOW, glowRadiusRatio=0.95, readoutYRatio=0.68,
+        glowColor=GAUGE_AMBER_GLOW, glowRadiusRatio=0.95, readoutYRatio=-0.4,
     ),
     "german": AnalogGaugeSpec(
         bezelLight=GAUGE_GERMAN_BEZEL_LIGHT, bezelDark=GAUGE_GERMAN_BEZEL_DARK, bezelRings=10,
