@@ -65,7 +65,7 @@ def _drawArcBand(canvas: tk.Canvas, cx: float, cy: float, radius: float, width: 
     canvas.create_line(*flat, width=width, fill=color, capstyle="round", joinstyle="round")
 
 
-def _drawMetalBezel(canvas: tk.Canvas, cx: float, cy: float, outerRadius: float, innerRadius: float,
+def _drawMetalBezel(canvas: tk.Canvas, shape: "DialShape", outerRadius: float, innerRadius: float,
                       lightColor: str, darkColor: str, rings: int = 14) -> None:
     """Concentric shrinking rings interpolated between two tones — fakes a brushed-metal bezel.
     The highlight is pushed toward the outer rim and a crisp dark seam is added where the
@@ -79,14 +79,11 @@ def _drawMetalBezel(canvas: tk.Canvas, cx: float, cy: float, outerRadius: float,
         color = "#%02x%02x%02x" % (
             int(lr + (dr - lr) * eased), int(lg + (dg - lg) * eased), int(lb + (db - lb) * eased),
         )
-        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=color, outline="")
+        shape.draw(canvas, r, fill=color, outline="")
 
     seamWidth = max(1, round(innerRadius * 0.012))
     seamColor = "#%02x%02x%02x" % (int(dr * 0.45), int(dg * 0.45), int(db * 0.45))
-    canvas.create_oval(
-        cx - innerRadius, cy - innerRadius, cx + innerRadius, cy + innerRadius,
-        outline=seamColor, width=seamWidth,
-    )
+    shape.draw(canvas, innerRadius, outline=seamColor, width=seamWidth)
 
 
 
@@ -105,22 +102,41 @@ def _drawHub(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float,
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
 
 
-def _drawFaceCut(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, cut: float, color: str,
-                  steps: int = 40) -> None:
-    """Covers the lower part of the face, under a straight chord, with the bezel color."""
-    edge = math.asin(max(-1.0, min(cut, 1.0)))
-    angles = [math.degrees(edge) + (180 - 2 * math.degrees(edge)) * i / steps for i in range(steps + 1)]
-    points = [_point(cx, cy, faceRadius, angle) for angle in angles]
-    canvas.create_polygon(*[coord for point in points for coord in point], fill=color, outline="")
+class DialShape:
+    """The outline that every layer of an analog dial follows (bezel rings, face, glow): a whole circle, or one cut
+    flat at the bottom by a straight chord, `cut` face radii below the center. Nothing is drawn under the chord."""
+
+    def __init__(self, cx: float, cy: float, faceRadius: float, cut: float | None) -> None:
+        self._cx = cx
+        self._cy = cy
+        self._faceRadius = faceRadius
+        self._cut = cut
+
+    def draw(self, canvas: tk.Canvas, radius: float, **options) -> None:
+        if self._cut is None:
+            cx, cy = self._cx, self._cy
+            canvas.create_oval(cx - radius, cy - radius, cx + radius, cy + radius, **options)
+            return
+        # A polygon is filled black unless told otherwise; an oval is not filled.
+        canvas.create_polygon(*self._outline(radius), **{"fill": "", **options})
+
+    def _outline(self, radius: float, steps: int = 72) -> list[float]:
+        """The arc above the chord. A ring past the face has its chord as much lower as it is wider, so the bezel
+        is as thick along the cut as around the arc."""
+        below = self._cut * self._faceRadius + max(radius - self._faceRadius, 0.0)
+        edge = math.degrees(math.asin(max(-1.0, min(below / radius, 1.0))))
+        start, sweep = 180 - edge, 180 + 2 * edge
+        points = [_point(self._cx, self._cy, radius, start + sweep * i / steps) for i in range(steps + 1)]
+        return [coord for point in points for coord in point]
 
 
-def _drawGlow(canvas: tk.Canvas, cx: float, cy: float, radius: float, glowColor: str, faceColor: str) -> None:
+def _drawGlow(canvas: tk.Canvas, shape: DialShape, radius: float, glowColor: str, faceColor: str) -> None:
     """tkinter has no gradients or transparency, so the glow is concentric discs that go from the face
     color at the edge to the glow color at the center, like the metal bezel."""
     for i in range(GLOW_RINGS):
         t = (i + 1) / GLOW_RINGS
         r = radius * (1 - i / GLOW_RINGS)
-        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=_blendRgb(faceColor, glowColor, t ** 2), outline="")
+        shape.draw(canvas, r, fill=_blendRgb(faceColor, glowColor, t ** 2), outline="")
 
 
 def _drawZoneSector(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, gdiMax: int,
@@ -338,8 +354,8 @@ class AnalogGaugeSpec:
     # Soft light behind the scale, strongest at the center; None = no glow. Radius as a ratio of the face.
     glowColor: str | None = None
     glowRadiusRatio: float = 0.9
-    # Where a straight chord cuts the bottom of the face, as a ratio of the face radius below the center;
-    # what lies under the chord shows the bezel. None = a whole round face.
+    # Where a straight chord cuts the bottom of the dial, as a ratio of the face radius below the center; nothing is
+    # drawn under it, and the bezel runs along it. None = a whole round dial.
     faceCut: float | None = None
     readoutYRatio: float = 0.45  # vertical position of the readout, as a ratio of the face radius below the center
 
@@ -393,7 +409,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
     ),
     "compact": AnalogGaugeSpec(
         bezelLight=GAUGE_COMPACT_BEZEL_LIGHT, bezelDark=GAUGE_COMPACT_BEZEL_DARK, bezelRings=16,
-        faceRadiusRatio=0.82, faceColor=GAUGE_COMPACT_FACE, innerRingColor=None,
+        faceRadiusRatio=0.9, faceColor=GAUGE_COMPACT_FACE, innerRingColor=None,
         tickColor=GAUGE_COMPACT_TICK, numberColor=GAUGE_COMPACT_NUMBER, fontFamily="Bahnschrift", thinTicks=False,
         needleColor=GAUGE_COMPACT_NEEDLE, needleTailColor=GAUGE_COMPACT_NEEDLE, needleLengthRatio=0.98,
         hubRingColor=GAUGE_COMPACT_HUB, hubCapColor=GAUGE_COMPACT_BEZEL_DARK,
@@ -490,22 +506,21 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
                  design: GaugeDesign, spec: AnalogGaugeSpec) -> None:
     """Shared renderer for every analog (needle-based) gauge style, parametrized by `spec`."""
     faceRadius = radius * spec.faceRadiusRatio
+    if spec.faceCut is not None:
+        # A cut dial is shorter than it is wide: move it down so it stays centered in its space.
+        cy += (radius - spec.faceCut * faceRadius - (radius - faceRadius)) / 2
+    shape = DialShape(cx, cy, faceRadius, spec.faceCut)
     # Bezel's inner edge must reach the face radius exactly, or a gap of canvas background shows through.
     _drawMetalBezel(
-        canvas, cx, cy, radius, faceRadius,
+        canvas, shape, radius, faceRadius,
         resolved(design.bezelLightColor, spec.bezelLight), resolved(design.bezelDarkColor, spec.bezelDark),
         rings=spec.bezelRings,
     )
     effectiveDial = resolved(design.dialColor, spec.faceColor)
-    canvas.create_oval(
-        cx - faceRadius, cy - faceRadius, cx + faceRadius, cy + faceRadius,
-        fill=effectiveDial, outline="",
-    )
+    shape.draw(canvas, faceRadius, fill=effectiveDial, outline="")
     glowColor = design.glowColor if design.glowColor != "auto" else spec.glowColor
     if glowColor and design.showGlow:
-        _drawGlow(canvas, cx, cy, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
-    if spec.faceCut is not None:
-        _drawFaceCut(canvas, cx, cy, faceRadius, spec.faceCut, resolved(design.bezelDarkColor, spec.bezelDark))
+        _drawGlow(canvas, shape, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
     innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
     if innerRingColor:
         innerRing = faceRadius * 0.97

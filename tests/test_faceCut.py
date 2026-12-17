@@ -1,3 +1,4 @@
+import math
 import unittest
 from dataclasses import replace
 from unittest.mock import MagicMock, patch
@@ -5,53 +6,100 @@ from unittest.mock import MagicMock, patch
 from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
 
-BEZEL_DARK = "#abcdef"
+DIAL = "#abcdef"
+GLOW = "#fe0000"
 SIZE = 400
+RADIUS = SIZE * 0.47
 
 
-def drawn(faceCut, **changes):
+def drawn(faceCut, styleName="compact", **changes):
     canvas = MagicMock()
     canvas.winfo_exists.return_value = True
-    spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], faceCut=faceCut)
-    values = {"gaugeStyle": "cuttest", "bezelDarkColor": BEZEL_DARK, **changes}
+    spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS[styleName], faceCut=faceCut)
+    values = {"gaugeStyle": "cuttest", "dialColor": DIAL, **changes}
     design = ConfigManager(environment={}).gaugeDesign().replacing(**values)
     with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"cuttest": spec}):
         gaugeWidget.draw(canvas, SIZE, SIZE, 0, 10000, design)
     return canvas
 
 
-def cutPolygons(canvas, color=BEZEL_DARK):
-    return [call.args for call in canvas.create_polygon.call_args_list if call.kwargs["fill"] == color]
+def ysOf(call):
+    return call.args[1::2]
 
 
-class FaceCutTest(unittest.TestCase):
-    def testAStyleWithoutACutKeepsTheWholeFace(self):
-        self.assertEqual([], cutPolygons(drawn(None)))
+def allYs(canvas):
+    return [y for call in canvas.method_calls if call[0].startswith("create_") for y in ysOf(call)]
 
-    def testTheLowerPartOfTheFaceTakesTheBezelColor(self):
-        polygons = cutPolygons(drawn(0.35))
 
-        self.assertEqual(1, len(polygons))
+def allXs(canvas):
+    return [x for call in canvas.method_calls if call[0].startswith("create_") for x in call.args[0::2]]
 
-    def testTheCutIsAStraightChordBelowTheCenterThatEndsAtTheFaceEdge(self):
-        faceRadius = SIZE * 0.47 * 0.95
-        center = SIZE / 2
-        points = cutPolygons(drawn(0.35))[0]
-        xs, ys = points[0::2], points[1::2]
 
-        self.assertAlmostEqual(center + 0.35 * faceRadius, min(ys), places=3)
-        self.assertAlmostEqual(center + faceRadius, max(ys), places=3)
-        self.assertLess(max(xs) - min(xs), 2 * faceRadius)
-        self.assertAlmostEqual(center, (max(xs) + min(xs)) / 2, places=3)
+def shapesFilled(canvas, color):
+    return [call for call in canvas.method_calls
+            if call[0] in ("create_oval", "create_polygon") and call.kwargs.get("fill") == color]
 
-    def testADeeperCutHidesMore(self):
-        shallow = cutPolygons(drawn(0.6))[0]
-        deep = cutPolygons(drawn(0.1))[0]
 
-        self.assertLess(min(deep[1::2]), min(shallow[1::2]))
+class RoundDialTest(unittest.TestCase):
+    def testADialWithoutACutIsAWholeCircle(self):
+        canvas = drawn(None, styleName="classic")
 
-    def testTheCutUsesTheDarkBezelToneOfTheDesign(self):
-        self.assertEqual(1, len(cutPolygons(drawn(0.35, bezelDarkColor="#112233"), color="#112233")))
+        self.assertAlmostEqual(2 * RADIUS, max(allYs(canvas)) - min(allYs(canvas)), places=3)
+        self.assertEqual("create_oval", shapesFilled(canvas, DIAL)[0][0])
+
+
+class CutDialTest(unittest.TestCase):
+    def testNothingIsDrawnUnderTheCut(self):
+        canvas = drawn(0.2)
+        height = max(allYs(canvas)) - min(allYs(canvas))
+
+        self.assertLess(height, 2 * RADIUS * 0.75)
+        self.assertAlmostEqual(2 * RADIUS, max(allXs(canvas)) - min(allXs(canvas)), delta=1)
+
+    def testTheBottomIsAStraightLine(self):
+        canvas = drawn(0.2)
+        bottom = max(allYs(canvas))
+        outermost = canvas.create_polygon.call_args_list[0].args
+        onTheBottom = [x for x, y in zip(outermost[0::2], outermost[1::2]) if abs(y - bottom) < 1e-6]
+
+        self.assertGreater(max(onTheBottom) - min(onTheBottom), RADIUS)
+
+    def testTheBezelRunsAlongTheCutAsThickAsAroundTheArc(self):
+        canvas = drawn(0.2)
+        faceRadius = RADIUS * gaugeWidget.ANALOG_GAUGE_SPECS["compact"].faceRadiusRatio
+        face = shapesFilled(canvas, DIAL)[0]
+
+        self.assertEqual("create_polygon", face[0])
+        self.assertAlmostEqual(RADIUS - faceRadius, max(allYs(canvas)) - max(ysOf(face)), places=3)
+
+    def testTheDialIsCenteredInItsSpace(self):
+        ys = allYs(drawn(0.2))
+
+        self.assertAlmostEqual(SIZE / 2, (max(ys) + min(ys)) / 2, places=3)
+
+    def testADeeperCutLeavesLess(self):
+        shallow, deep = allYs(drawn(0.6)), allYs(drawn(0.1))
+
+        self.assertLess(max(deep) - min(deep), max(shallow) - min(shallow))
+
+    def testTheGlowStaysInsideTheFace(self):
+        canvas = drawn(0.2, glowColor=GLOW)
+        face = shapesFilled(canvas, DIAL)[0]
+        glow = shapesFilled(canvas, GLOW)
+
+        self.assertTrue(glow)
+        self.assertLessEqual(max(y for call in glow for y in ysOf(call)), max(ysOf(face)) + 1e-6)
+
+
+class CompactTest(unittest.TestCase):
+    def testItsScaleEndsAboveTheCut(self):
+        spec = gaugeWidget.ANALOG_GAUGE_SPECS["compact"]
+
+        for angle in (spec.angleStart, spec.angleStart + spec.angleSweep):
+            self.assertLess(math.sin(math.radians(angle)), spec.faceCut)
+
+    def testItHasAThinnerBezelThanBefore(self):
+        self.assertGreaterEqual(gaugeWidget.ANALOG_GAUGE_SPECS["compact"].faceRadiusRatio, 0.9)
 
 
 if __name__ == "__main__":
