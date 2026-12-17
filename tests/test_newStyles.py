@@ -64,7 +64,7 @@ class CompactTest(unittest.TestCase):
         self.assertIsNone(spec.zoneSector)
 
     def testItIsLabelledLikeTheReference(self):
-        self.assertIn("x1000 r/min", drawnTexts("compact"))
+        self.assertIn("x1000", drawnTexts("compact"))
 
     def testTheReadoutFitsInTheFaceAboveTheCut(self):
         spec = specOf("compact")
@@ -90,7 +90,7 @@ class AmericanTest(unittest.TestCase):
     def testItIsLabelledLikeTheReferenceUnderTheHub(self):
         spec = specOf("american")
 
-        self.assertIn("RPM x 1000", drawnTexts("american"))
+        self.assertIn("x 1000", drawnTexts("american"))
         self.assertLess(spec.labelYRatio, 0)
         self.assertGreater(spec.readoutYRatio, -spec.labelYRatio)
 
@@ -107,7 +107,7 @@ class AmberTest(unittest.TestCase):
         self.assertIsNone(spec.faceCut)
 
     def testItIsLabelledLikeTheReferenceUnderTheHub(self):
-        self.assertIn("x1000\nRPM", drawnTexts("amber"))
+        self.assertIn("x1000", drawnTexts("amber"))
         self.assertLess(specOf("amber").labelYRatio, 0)
 
 
@@ -127,7 +127,7 @@ class GermanTest(unittest.TestCase):
         self.assertGreater(int(spec.needleColor[1:3], 16), 200)
         self.assertLess(int(spec.needleColor[5:7], 16), 80)
         self.assertGreater(spec.labelYRatio, 0)
-        self.assertIn("1/min x1000", drawnTexts("german"))
+        self.assertIn("x1000", drawnTexts("german"))
 
 
 if __name__ == "__main__":

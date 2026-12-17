@@ -57,11 +57,11 @@ class AnalogPartsTest(unittest.TestCase):
 
     def testLabelTakesTheNumberColorUnlessItHasItsOwn(self):
         canvas = drawn("classic", numberColor="#aaaaaa")
-        labelColors = {c.kwargs["fill"] for c in canvas.create_text.call_args_list if "GDI" in str(c.kwargs.get("text"))}
+        labelColors = {c.kwargs["fill"] for c in canvas.create_text.call_args_list if c.kwargs.get("text") == "x1000"}
         self.assertEqual({"#aaaaaa"}, labelColors)
 
         canvas = drawn("classic", numberColor="#aaaaaa", labelColor=CHOSEN)
-        labelColors = {c.kwargs["fill"] for c in canvas.create_text.call_args_list if "GDI" in str(c.kwargs.get("text"))}
+        labelColors = {c.kwargs["fill"] for c in canvas.create_text.call_args_list if c.kwargs.get("text") == "x1000"}
         self.assertEqual({CHOSEN}, labelColors)
 
 
