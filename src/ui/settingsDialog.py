@@ -43,22 +43,35 @@ class SettingsDialog:
         return self._window is not None and self._window.winfo_exists()
 
     def open(self) -> None:
+        """Opens it beside the main window; if it is already open, only brings it to the front, where it is."""
         if self.isOpen():
-            self._positionBesideOwner(self._window)
             self._window.lift()
             return
         self._context.beginEditSession()
-        self._build()
+        self._openWindow()
 
     def reopen(self) -> None:
-        """Destroys and rebuilds the popup — used after a change (e.g. profile switch)
-        that alters which controls/values should be shown. Keeps whichever tab was open
-        and does NOT touch the edit session (still uncommitted until Save/Cancel)."""
+        """Builds the controls again after a change that alters which ones are shown or their values (e.g. a
+        profile switch). It does so in the same window, so the window stays where the user put it. Keeps
+        whichever tab was open and does NOT touch the edit session (still uncommitted until Save/Cancel)."""
         self._onChange()
-        if self.isOpen():
-            self._window.destroy()
-        self._window = None
+        if not self.isOpen():
+            self._openWindow()
+            return
+        for child in self._window.winfo_children():
+            child.destroy()
         self._build()
+
+    def _openWindow(self) -> None:
+        popup = tk.Toplevel(self._owner, bg=BG_DARK)
+        self._window = popup
+        popup.title("Settings")
+        popup.attributes("-topmost", True)
+        popup.resizable(False, False)
+        popup.transient(self._owner)
+        popup.protocol("WM_DELETE_WINDOW", self._cancel)
+        self._build()
+        self._positionBesideOwner(popup)
 
     def _commit(self) -> None:
         self._context.commitEditSession()
@@ -78,9 +91,8 @@ class SettingsDialog:
     # ── Placement ─────────────────────────────────────────────────────────────
 
     def _positionBesideOwner(self, popup: tk.Toplevel) -> None:
-        """Anchors the popup to the right of the main window (or to the left if there
-        isn't enough room on the right), so it always sits beside it rather than landing
-        wherever it last happened to be."""
+        """Places the popup, when it opens, to the right of the main window (or to the left if there
+        isn't enough room on the right). From then on it stays wherever the user moves it."""
         popup.update_idletasks()
         ownerX, ownerY = self._owner.winfo_x(), self._owner.winfo_y()
         ownerW = self._owner.winfo_width()
@@ -112,16 +124,11 @@ class SettingsDialog:
         ).pack(side="right", pady=8)
 
     def _build(self) -> None:
+        """Fills the window with the controls."""
         context = self._context
-        popup = tk.Toplevel(self._owner, bg=BG_DARK)
-        self._window = popup
+        popup = self._window
         self._navButtons = {}
         self._tabFrames = {}
-        popup.title("Settings")
-        popup.attributes("-topmost", True)
-        popup.resizable(False, False)
-        popup.transient(self._owner)
-        popup.protocol("WM_DELETE_WINDOW", self._cancel)
 
         tk.Label(
             popup, text="Settings", bg=BG_DARK, fg=FG_HEADER,
@@ -259,8 +266,6 @@ class SettingsDialog:
 
         updateGaugeTabsState()
         self._showTab(self._activeTab if gaugeTabsEnabled() or self._activeTab not in GAUGE_TABS else self._homeTab)
-
-        self._positionBesideOwner(popup)
 
     def _setDesignValue(self, field: str, value) -> None:
         self._context.setDesign(self._context.design().replacing(**{field: value}))
