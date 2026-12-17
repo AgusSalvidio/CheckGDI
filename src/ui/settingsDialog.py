@@ -20,8 +20,8 @@ CONTENT_WIDTH = 330
 POPUP_HEIGHT = 420
 SIDE_GAP = 14
 
-# Tabs that only make sense for the gauge view; "cards" also styles the bar cards.
-GAUGE_TABS = ("profiles", "design", "needle", "zones", "scale", "bars")
+# Tabs that only make sense for the gauge view; profiles and cards also style the bar cards.
+GAUGE_TABS = ("design", "needle", "zones", "scale", "bars")
 
 
 class SettingsDialog:
