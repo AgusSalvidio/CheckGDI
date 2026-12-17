@@ -120,7 +120,7 @@ class ConfigManager:
         return self._str("GAUGE_STYLE", "classic")
 
     def needleStyle(self) -> str:
-        return self._str("NEEDLE_STYLE", "classic")
+        return self._str("NEEDLE_STYLE", "auto")
 
     def needleColor(self) -> str:
         return self._str("NEEDLE_COLOR", "auto")

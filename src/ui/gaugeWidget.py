@@ -374,6 +374,7 @@ class AnalogGaugeSpec:
     majorTickColor: str | None = None  # None = the same as the other ticks
     hubRadiusRatio: float = 0.1  # radius of the needle hub, as a ratio of the face radius
     hubStyle: str = "screw"  # "screw" (flat cap with a slot) or "dome" (shaded metal dome)
+    needleStyle: str = "classic"  # the needle drawn while the design's needle style is "auto"
 
 
 ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
@@ -447,7 +448,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         labelText="x 1000", labelYRatio=-0.45, labelFontRatio=0.06, numberFontRatio=0.12,
         angleStart=150.0, angleSweep=240.0,
         # D-shaped housing: flat at the bottom, just under the 0 and the top of the scale.
-        zoneSector=(0.0, 0.8), readoutYRatio=-0.38, faceCut=0.58,
+        zoneSector=(0.0, 0.8), readoutYRatio=-0.38, faceCut=0.58, needleStyle="slim",
     ),
     "amber": AnalogGaugeSpec(
         bezelLight=GAUGE_AMBER_BEZEL_LIGHT, bezelDark=GAUGE_AMBER_BEZEL_DARK, bezelRings=10,
@@ -467,7 +468,7 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         hubRingColor=GAUGE_GERMAN_HUB, hubCapColor=GAUGE_GERMAN_HUB,
         labelText=THOUSANDS_LABEL, labelYRatio=0.14, labelFontRatio=0.06, numberFontRatio=0.14,
         angleStart=145.0, angleSweep=250.0,
-        readoutYRatio=0.62,
+        readoutYRatio=0.62, needleStyle="slim",
     ),
 }
 _DEFAULT_ANALOG_STYLE = "classic"
@@ -592,7 +593,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
     pct = min(count / gdiMax, 1.0)
     _drawNeedle(
         canvas, cx, cy, _angleFor(pct, spec.angleStart, spec.angleSweep), faceRadius * spec.needleLengthRatio,
-        design.needleStyle, effectiveNeedle, resolved(design.needleTailColor, spec.needleTailColor),
+        resolved(design.needleStyle, spec.needleStyle), effectiveNeedle, resolved(design.needleTailColor, spec.needleTailColor),
         effectiveAccent, effectiveNumber, design.needleThickness,
     )
     _drawHub(

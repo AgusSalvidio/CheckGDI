@@ -212,7 +212,8 @@ class SettingsDialog:
         self._sectionTitle(needleFrame, "Needle")
         addDropdown(
             needleFrame, needleVar,
-            (("classic", "Classic"), ("sport", "Sport"), ("twin", "Twin rail"), ("line", "Line"), ("slim", "Slim (moto)")),
+            (("auto", "Auto (style default)"), ("classic", "Classic"), ("sport", "Sport"), ("twin", "Twin rail"),
+             ("line", "Line"), ("slim", "Slim (moto)")),
             applyNeedle,
         )
         self._colorRow(needleFrame, "Color", "needleColor")

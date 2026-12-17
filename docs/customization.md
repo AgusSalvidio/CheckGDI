@@ -30,7 +30,7 @@ Everything on this page can be changed live from the ⚙ button, without restart
 
 ## Needle styles
 
-These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`).
+These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`). With **Auto** each design uses its own: `slim` for `american` and `german`, `classic` for the rest.
 
 | Style     | Look                                                             |
 |-----------|------------------------------------------------------------------|

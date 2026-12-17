@@ -46,7 +46,7 @@ These apply when `VIEW_STYLE=gauge`. See [Customization](customization.md#gauge-
 | Variable                   | Default      | Description                                                                                          |
 |----------------------------|--------------|------------------------------------------------------------------------------------------------------|
 | `GAUGE_STYLE`              | `classic`    | `classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`, `jdm`, `telemetry` or `digital` |
-| `NEEDLE_STYLE`             | `classic`    | Needle shape for the analog designs: `classic`, `sport`, `twin`, `line` or `slim`                    |
+| `NEEDLE_STYLE`             | `auto`       | Needle shape for the analog designs: `auto` (each design's own), `classic`, `sport`, `twin`, `line` or `slim` |
 | `NEEDLE_COLOR`             | `auto`       | `auto` (style default) or a hex color like `#ff6600`                                                  |
 | `NEEDLE_THICKNESS`         | `1.0`        | Needle thickness multiplier for the analog designs, from `0.5` (thin) to `3.0` (thick)               |
 | `GAUGE_ZONE_MODE`          | `multicolor` | Tick coloring: `multicolor` (zone colors) or `mono` (a single accent color, BMW-style)               |
