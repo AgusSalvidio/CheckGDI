@@ -1,6 +1,6 @@
 """Owns the "Visual settings" popup window: a compact left-nav / right-content layout
-with tabs (Vista, Perfiles, Diseño, Aguja, Zonas, Escala y textos, Barras y LEDs, Tarjetas,
-Pruebas). Kept separate from MonitorWindow so the main window class only has to deal with
+with tabs (View, Profiles, Design, Needle, Zones, Scale & text, Bars & LEDs, Cards,
+Testing). Kept separate from MonitorWindow so the main window class only has to deal with
 orchestration, not the whole settings-UI tree."""
 
 import tkinter as tk
@@ -20,14 +20,14 @@ CONTENT_WIDTH = 330
 POPUP_HEIGHT = 420
 SIDE_GAP = 14
 
-# Tabs that only make sense for the gauge view; "tarjetas" also styles the bar cards.
-GAUGE_TABS = ("perfiles", "diseno", "aguja", "zonas", "escala", "barras")
+# Tabs that only make sense for the gauge view; profiles and cards also style the bar cards.
+GAUGE_TABS = ("design", "needle", "zones", "scale", "bars")
 
 
 class SettingsDialog:
     def __init__(self, owner: tk.Tk, context, onChange: Callable[[], None], previews=None) -> None:
-        """`previews` (the ResultSources of the main window) enables the "Pruebas" tab and the
-        application-wide ones (Vista, Perfiles); without it the dialog only edits a window's own design."""
+        """`previews` (the ResultSources of the main window) enables the "Testing" tab and the
+        application-wide ones (View, Profiles); without it the dialog only edits a window's own design."""
         self._owner = owner
         self._context = context
         self._onChange = onChange
@@ -36,8 +36,8 @@ class SettingsDialog:
         self._navButtons: dict[str, tk.Button] = {}
         self._tabFrames: dict[str, tk.Frame] = {}
         self._appScope = previews is not None
-        self._homeTab = "vista" if self._appScope else "tarjetas"
-        self._activeTab = "vista" if self._appScope else "diseno"
+        self._homeTab = "view" if self._appScope else "cards"
+        self._activeTab = "view" if self._appScope else "design"
 
     def isOpen(self) -> bool:
         return self._window is not None and self._window.winfo_exists()
@@ -53,7 +53,7 @@ class SettingsDialog:
     def reopen(self) -> None:
         """Destroys and rebuilds the popup — used after a change (e.g. profile switch)
         that alters which controls/values should be shown. Keeps whichever tab was open
-        and does NOT touch the edit session (still uncommitted until Guardar/Cancelar)."""
+        and does NOT touch the edit session (still uncommitted until Save/Cancel)."""
         self._onChange()
         if self.isOpen():
             self._window.destroy()
@@ -101,12 +101,12 @@ class SettingsDialog:
         footer.pack(side="bottom", fill="x")
 
         tk.Button(
-            footer, text="Guardar", command=self._commit, bg="#3a5c3a", fg=FG_HEADER,
+            footer, text="Save", command=self._commit, bg="#3a5c3a", fg=FG_HEADER,
             activebackground="#446b44", activeforeground=FG_HEADER, font=("Consolas", 9, "bold"),
             relief="flat", padx=14, pady=4, cursor="hand2",
         ).pack(side="right", padx=(6, 14), pady=8)
         tk.Button(
-            footer, text="Cancelar", command=self._cancel, bg=BG_CARD, fg=FG_MUTED,
+            footer, text="Cancel", command=self._cancel, bg=BG_CARD, fg=FG_MUTED,
             activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
             relief="flat", padx=14, pady=4, cursor="hand2",
         ).pack(side="right", pady=8)
@@ -117,14 +117,14 @@ class SettingsDialog:
         self._window = popup
         self._navButtons = {}
         self._tabFrames = {}
-        popup.title("Configuración")
+        popup.title("Settings")
         popup.attributes("-topmost", True)
         popup.resizable(False, False)
         popup.transient(self._owner)
         popup.protocol("WM_DELETE_WINDOW", self._cancel)
 
         tk.Label(
-            popup, text="Configuración", bg=BG_DARK, fg=FG_HEADER,
+            popup, text="Settings", bg=BG_DARK, fg=FG_HEADER,
             font=("Consolas", 12, "bold"), anchor="w", padx=14, pady=10,
         ).pack(fill="x")
         tk.Frame(popup, bg=BAR_BG, height=1).pack(fill="x")
@@ -177,90 +177,90 @@ class SettingsDialog:
             self._onChange()
 
         if self._appScope:
-            vistaFrame = tk.Frame(content, bg=BG_DARK)
-            self._sectionTitle(vistaFrame, "Vista")
-            addDropdown(vistaFrame, viewVar, (("bars", "Barras"), ("gauge", "Aguja (RPM)")), applyView)
+            viewFrame = tk.Frame(content, bg=BG_DARK)
+            self._sectionTitle(viewFrame, "View")
+            addDropdown(viewFrame, viewVar, (("bars", "Bars"), ("gauge", "Gauge (RPM)")), applyView)
             addCheckRow(
-                vistaFrame, "Recordar ventanas sueltas al abrir", self._context.rememberDetached,
+                viewFrame, "Remember separate windows on start", self._context.rememberDetached,
                 self._context.setRememberDetached, lambda: None,
             )
 
-            perfilesFrame = tk.Frame(content, bg=BG_DARK)
-            self._buildProfilesTab(perfilesFrame)
+            profilesFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildProfilesTab(profilesFrame)
 
-        disenoFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(disenoFrame, "Diseño del tacómetro")
+        designFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(designFrame, "Tachometer design")
         addDropdown(
-            disenoFrame, gaugeVar,
+            designFrame, gaugeVar,
             (
-                ("classic", "Clásico"), ("retro", "Retro"),
-                ("veglia", "Veglia"), ("ferrari", "Italiano"),
-                ("aston", "Británico"), ("jdm", "JDM"), ("telemetry", "Telemetría"),
+                ("classic", "Classic"), ("retro", "Retro"),
+                ("veglia", "Veglia"), ("ferrari", "Italian"),
+                ("aston", "British"), ("jdm", "JDM"), ("telemetry", "Telemetry"),
                 ("digital", "Digital"),
             ),
             applyGauge,
         )
-        self._colorRow(disenoFrame, "Dial", "dialColor")
-        self._colorRow(disenoFrame, "Números", "numberColor")
-        self._fontRow(disenoFrame, "Fuente", "fontFamily")
-        self._colorRow(disenoFrame, "Marcas", "tickColor")
-        self._colorRow(disenoFrame, "Bisel claro", "bezelLightColor")
-        self._colorRow(disenoFrame, "Bisel oscuro", "bezelDarkColor")
-        self._colorRow(disenoFrame, "Anillo interior", "innerRingColor")
+        self._colorRow(designFrame, "Dial", "dialColor")
+        self._colorRow(designFrame, "Numbers", "numberColor")
+        self._fontRow(designFrame, "Font", "fontFamily")
+        self._colorRow(designFrame, "Ticks", "tickColor")
+        self._colorRow(designFrame, "Bezel light", "bezelLightColor")
+        self._colorRow(designFrame, "Bezel dark", "bezelDarkColor")
+        self._colorRow(designFrame, "Inner ring", "innerRingColor")
 
-        agujaFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(agujaFrame, "Aguja")
+        needleFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(needleFrame, "Needle")
         addDropdown(
-            agujaFrame, needleVar,
-            (("classic", "Clásica"), ("sport", "Deportiva"), ("twin", "Doble riel"), ("line", "Línea"), ("slim", "Fina (moto)")),
+            needleFrame, needleVar,
+            (("classic", "Classic"), ("sport", "Sport"), ("twin", "Twin rail"), ("line", "Line"), ("slim", "Slim (moto)")),
             applyNeedle,
         )
-        self._colorRow(agujaFrame, "Color", "needleColor")
-        self._colorRow(agujaFrame, "Cola", "needleTailColor")
-        self._colorRow(agujaFrame, "Cubo (aro)", "hubRingColor")
-        self._colorRow(agujaFrame, "Cubo (tapa)", "hubCapColor")
-        addSliderRow(agujaFrame, "Grosor", context.needleThickness, context.setNeedleThickness, self._onChange)
+        self._colorRow(needleFrame, "Color", "needleColor")
+        self._colorRow(needleFrame, "Tail", "needleTailColor")
+        self._colorRow(needleFrame, "Hub ring", "hubRingColor")
+        self._colorRow(needleFrame, "Hub cap", "hubCapColor")
+        addSliderRow(needleFrame, "Thickness", context.needleThickness, context.setNeedleThickness, self._onChange)
 
-        zonasFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(zonasFrame, "Zonas de color")
-        addDropdown(zonasFrame, zoneVar, (("multicolor", "Multicolor"), ("mono", "Monocromo")), applyZoneMode)
-        self._buildZoneRows(zonasFrame)
+        zonesFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(zonesFrame, "Color zones")
+        addDropdown(zonesFrame, zoneVar, (("multicolor", "Multicolor"), ("mono", "Mono")), applyZoneMode)
+        self._buildZoneRows(zonesFrame)
 
-        escalaFrame = tk.Frame(content, bg=BG_DARK)
-        self._buildScaleTab(escalaFrame)
+        scaleFrame = tk.Frame(content, bg=BG_DARK)
+        self._buildScaleTab(scaleFrame)
 
-        barrasFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(barrasFrame, "Barras, LEDs y anillo")
+        barsFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(barsFrame, "Bars, LEDs and ring")
         for title, field in (
-            ("Segmento activo", "litColor"), ("Apagado / pista", "unlitColor"), ("LED encendido", "ledOnColor"),
-            ("LED apagado", "ledOffColor"), ("Degradé bajo", "gradientLowColor"),
-            ("Degradé medio", "gradientMidColor"), ("Degradé alto", "gradientHighColor"),
+            ("Lit segment", "litColor"), ("Unlit / track", "unlitColor"), ("LED on", "ledOnColor"),
+            ("LED off", "ledOffColor"), ("Gradient low", "gradientLowColor"),
+            ("Gradient mid", "gradientMidColor"), ("Gradient high", "gradientHighColor"),
         ):
-            self._colorRow(barrasFrame, title, field)
+            self._colorRow(barsFrame, title, field)
 
-        tarjetasFrame = tk.Frame(content, bg=BG_DARK)
-        self._sectionTitle(tarjetasFrame, "Tarjetas y barras")
+        cardsFrame = tk.Frame(content, bg=BG_DARK)
+        self._sectionTitle(cardsFrame, "Cards and bars")
         for title, field in (
-            ("Fondo", "cardColor"), ("Texto", "cardTextColor"), ("Texto tenue", "cardMutedColor"),
-            ("Pista de barra", "barTrackColor"), ("Porcentaje", "percentageColor"),
-            ("Sombra porcent.", "percentageShadowColor"),
+            ("Background", "cardColor"), ("Text", "cardTextColor"), ("Muted text", "cardMutedColor"),
+            ("Bar track", "barTrackColor"), ("Percentage", "percentageColor"),
+            ("Pct. shadow", "percentageShadowColor"),
         ):
-            self._colorRow(tarjetasFrame, title, field)
-        self._fontRow(tarjetasFrame, "Fuente", "cardFontFamily")
+            self._colorRow(cardsFrame, title, field)
+        self._fontRow(cardsFrame, "Font", "cardFontFamily")
 
         self._tabFrames = {
-            "diseno": disenoFrame, "aguja": agujaFrame, "zonas": zonasFrame, "escala": escalaFrame,
-            "barras": barrasFrame, "tarjetas": tarjetasFrame,
+            "design": designFrame, "needle": needleFrame, "zones": zonesFrame, "scale": scaleFrame,
+            "bars": barsFrame, "cards": cardsFrame,
         }
         labels = {
-            "diseno": "Diseño", "aguja": "Aguja", "zonas": "Zonas", "escala": "Escala y textos",
-            "barras": "Barras y LEDs", "tarjetas": "Tarjetas",
+            "design": "Design", "needle": "Needle", "zones": "Zones", "scale": "Scale & text",
+            "bars": "Bars & LEDs", "cards": "Cards",
         }
         if self._appScope:
-            pruebasFrame = tk.Frame(content, bg=BG_DARK)
-            self._buildTestsTab(pruebasFrame)
-            self._tabFrames = {"vista": vistaFrame, "perfiles": perfilesFrame, **self._tabFrames, "pruebas": pruebasFrame}
-            labels = {"vista": "Vista", "perfiles": "Perfiles", **labels, "pruebas": "Pruebas"}
+            testingFrame = tk.Frame(content, bg=BG_DARK)
+            self._buildTestsTab(testingFrame)
+            self._tabFrames = {"view": viewFrame, "profiles": profilesFrame, **self._tabFrames, "testing": testingFrame}
+            labels = {"view": "View", "profiles": "Profiles", **labels, "testing": "Testing"}
 
         for key in self._tabFrames:
             self._addNavButton(nav, key, labels[key])
@@ -298,13 +298,13 @@ class SettingsDialog:
             chosen = getattr(context.defaultZones(), field) if value == "auto" else value
             context.setZones(context.zones().replacing(**{field: chosen}))
 
-        self._colorRow(parent, "Acento mono", "accentColor")
-        for title, field in (("Amarillo desde", "warnThreshold"), ("Rojo desde", "criticalThreshold")):
+        self._colorRow(parent, "Mono accent", "accentColor")
+        for title, field in (("Yellow from", "warnThreshold"), ("Red from", "criticalThreshold")):
             addNumberRow(
                 parent, title, lambda f=field: getattr(context.zones(), f),
                 lambda value, f=field: setThreshold(f, value), self._onChange, 0, context.gdiMax(),
             )
-        for title, field in (("Zona segura", "safeColor"), ("Zona amarilla", "warnColor"), ("Zona roja", "criticalColor")):
+        for title, field in (("Safe zone", "safeColor"), ("Yellow zone", "warnColor"), ("Red zone", "criticalColor")):
             addColorPickerRow(
                 parent, title, lambda f=field: getattr(context.zones(), f), lambda f=field: getattr(context.zones(), f),
                 lambda value, f=field: setZoneColor(f, value), self._onChange, self._window,
@@ -312,7 +312,7 @@ class SettingsDialog:
 
     def _buildScaleTab(self, parent: tk.Frame) -> None:
         context = self._context
-        self._sectionTitle(parent, "Escala y textos")
+        self._sectionTitle(parent, "Scale & text")
 
         def setLabelText(text: str) -> None:
             text = text.strip().replace("\\n", "\n")
@@ -322,17 +322,17 @@ class SettingsDialog:
             text = context.design().labelText
             return "" if text == "auto" else text.replace("\n", "\\n")
 
-        addTextRow(parent, "Texto etiqueta", labelTextForEditing, setLabelText, self._onChange)
-        self._fontRow(parent, "Fuente etiqueta", "labelFontFamily")
-        self._colorRow(parent, "Color etiqueta", "labelColor")
+        addTextRow(parent, "Label text", labelTextForEditing, setLabelText, self._onChange)
+        self._fontRow(parent, "Label font", "labelFontFamily")
+        self._colorRow(parent, "Label color", "labelColor")
         addNumberRow(
-            parent, "Pasos (0=auto)", lambda: context.design().majorSteps,
+            parent, "Steps (0=auto)", lambda: context.design().majorSteps,
             lambda value: self._setDesignValue("majorSteps", clampedMajorSteps(value)), self._onChange,
             0, MAJOR_STEPS_MAX,
         )
         for title, field in (
-            ("Mostrar marcas", "showTicks"), ("Mostrar números", "showNumbers"),
-            ("Mostrar etiqueta", "showLabel"), ("Mostrar lectura", "showReadout"),
+            ("Show ticks", "showTicks"), ("Show numbers", "showNumbers"),
+            ("Show label", "showLabel"), ("Show readout", "showReadout"),
         ):
             addCheckRow(
                 parent, title, lambda f=field: getattr(context.design(), f),
@@ -365,7 +365,7 @@ class SettingsDialog:
 
     def _buildProfilesTab(self, parent: tk.Frame) -> None:
         context = self._context
-        self._sectionTitle(parent, "Perfiles")
+        self._sectionTitle(parent, "Profiles")
 
         profileVar = tk.StringVar(value=context.activeProfile())
 
@@ -380,7 +380,7 @@ class SettingsDialog:
         )
 
         tk.Label(
-            parent, text="Renombrar perfil actual", bg=BG_DARK, fg=FG_MUTED,
+            parent, text="Rename current profile", bg=BG_DARK, fg=FG_MUTED,
             font=("Consolas", 8), anchor="w", padx=14,
         ).pack(fill="x", pady=(10, 2))
 
@@ -394,7 +394,7 @@ class SettingsDialog:
         ).pack(side="left", fill="x", expand=True, padx=(0, 6))
 
         renameWarningLabel = tk.Label(
-            parent, text="Ya existe un perfil con ese nombre",
+            parent, text="A profile with that name already exists",
             bg=BG_DARK, fg=COLOR_RED, font=("Consolas", 8), anchor="w", padx=14,
         )
 
@@ -409,13 +409,13 @@ class SettingsDialog:
             self.reopen()
 
         tk.Button(
-            renameRow, text="✎ Renombrar", command=renameActiveProfile, bg=BG_CARD, fg=FG_HEADER,
+            renameRow, text="✎ Rename", command=renameActiveProfile, bg=BG_CARD, fg=FG_HEADER,
             activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
             relief="flat", padx=8,
         ).pack(side="left")
 
         tk.Label(
-            parent, text="Nuevo perfil a partir del actual", bg=BG_DARK, fg=FG_MUTED,
+            parent, text="New profile from the current one", bg=BG_DARK, fg=FG_MUTED,
             font=("Consolas", 8), anchor="w", padx=14,
         ).pack(fill="x", pady=(10, 2))
 
@@ -429,7 +429,7 @@ class SettingsDialog:
         ).pack(side="left", fill="x", expand=True, padx=(0, 6))
 
         warningLabel = tk.Label(
-            parent, text="Ya existe un perfil con ese nombre",
+            parent, text="A profile with that name already exists",
             bg=BG_DARK, fg=COLOR_RED, font=("Consolas", 8), anchor="w", padx=14,
         )
 
@@ -444,7 +444,7 @@ class SettingsDialog:
             self.reopen()
 
         tk.Button(
-            newProfileRow, text="Crear", command=saveAsNewProfile, bg=BG_CARD, fg=FG_HEADER,
+            newProfileRow, text="Create", command=saveAsNewProfile, bg=BG_CARD, fg=FG_HEADER,
             activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
             relief="flat", padx=8,
         ).pack(side="left")
@@ -454,7 +454,7 @@ class SettingsDialog:
             self.reopen()
 
         deleteBtn = tk.Button(
-            parent, text="Eliminar perfil actual", command=deleteActiveProfile, bg=BG_CARD, fg=FG_HEADER,
+            parent, text="Delete current profile", command=deleteActiveProfile, bg=BG_CARD, fg=FG_HEADER,
             activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
             relief="flat", padx=8,
         )
@@ -469,7 +469,7 @@ class SettingsDialog:
             self._onChange()
 
     def _buildTestsTab(self, parent: tk.Frame) -> None:
-        self._sectionTitle(parent, "Pruebas")
+        self._sectionTitle(parent, "Testing")
         demoVar = tk.BooleanVar(value=self._previews.demoActive())
 
         def applyDemo() -> None:
@@ -477,14 +477,14 @@ class SettingsDialog:
             self._onChange()
 
         tk.Checkbutton(
-            parent, text="Simular valores (barrido automático)", variable=demoVar, command=applyDemo,
+            parent, text="Simulate values (automatic sweep)", variable=demoVar, command=applyDemo,
             bg=BG_DARK, fg=FG_HEADER, selectcolor=BG_CARD, activebackground=BG_DARK,
             activeforeground=FG_HEADER, font=("Consolas", 9), anchor="w", padx=14,
             highlightthickness=0,
         ).pack(fill="x")
 
         holdBtn = tk.Button(
-            parent, text="Mantener para aumentar GDIs", bg=BG_CARD, fg=FG_HEADER,
+            parent, text="Hold to raise the GDI count", bg=BG_CARD, fg=FG_HEADER,
             activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
             relief="flat", padx=8, pady=6,
         )
@@ -501,7 +501,7 @@ class SettingsDialog:
             self._onChange()
 
         tk.Checkbutton(
-            parent, text="Fijar en un valor", variable=fixedActiveVar, command=applyFixed,
+            parent, text="Lock to a fixed value", variable=fixedActiveVar, command=applyFixed,
             bg=BG_DARK, fg=FG_HEADER, selectcolor=BG_CARD, activebackground=BG_DARK,
             activeforeground=FG_HEADER, font=("Consolas", 9), anchor="w", padx=14,
             highlightthickness=0,

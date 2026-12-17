@@ -30,6 +30,8 @@ class MonitorWindow(tk.Tk):
         )
         self._afterId: str | None = None
         self._processWindows: dict[int, ProcessWindow] = {}
+        self._cards: list = []
+        self._cardsLayout: tuple | None = None
         self._geometrySaveAfterId: str | None = None
 
         self.title("GDI Monitor")
@@ -104,18 +106,17 @@ class MonitorWindow(tk.Tk):
             self._header.pack(fill="x")
             self._footer.pack(fill="x")
 
-    def _renderProcess(self, process: Process, count: int, compact: bool) -> None:
+    def _renderProcess(self, process: Process, count: int, compact: bool):
         if self._context.viewStyle() == "gauge":
             if gaugeWidget.isRectangularStyle(self._context.gaugeStyle()):
                 self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
             else:
                 self.minsize(*GAUGE_VIEW_MINSIZE)
-            cards.renderGaugeCard(
+            return cards.GaugeCard(
                 self._body, process, count, self._context, compact=compact, onDetach=lambda: self._detach(process),
             )
-        else:
-            self.minsize(*BARS_VIEW_MINSIZE)
-            cards.renderBarCard(self._body, process, count, self._context, onDetach=lambda: self._detach(process))
+        self.minsize(*BARS_VIEW_MINSIZE)
+        return cards.BarCard(self._body, process, count, self._context, onDetach=lambda: self._detach(process))
 
     def _applyAspectLock(self, singleGauge: bool) -> None:
         """Keeps the window square while a single round gauge is shown, so resizing it
@@ -191,12 +192,10 @@ class MonitorWindow(tk.Tk):
     # ── Refresh loop ──────────────────────────────────────────────────────────
 
     def _refresh(self) -> None:
+        startedAt = time.perf_counter()
         if self._afterId is not None:
             self.after_cancel(self._afterId)
             self._afterId = None
-
-        for widget in self._body.winfo_children():
-            widget.destroy()
 
         reading = self._sources.read()
         self._syncProcessWindows(reading.results)
@@ -207,17 +206,7 @@ class MonitorWindow(tk.Tk):
         squareLock = singleGauge and not gaugeWidget.isRectangularStyle(self._context.gaugeStyle())
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)
-
-        if not results:
-            tk.Label(
-                self._body,
-                text="Todos los procesos están en ventanas propias" if reading.results else "No process found",
-                bg=BG_DARK, fg=FG_EMPTY,
-                font=("Consolas", 10), pady=12,
-            ).pack()
-        else:
-            for process, count in results:
-                self._renderProcess(process, count, singleGauge)
+        self._showCards(results, singleGauge, bool(reading.results))
 
         if reading.note is not None:
             self._footer.config(text=reading.note)
@@ -226,4 +215,29 @@ class MonitorWindow(tk.Tk):
                 text=f"updated {time.strftime('%H:%M:%S')}  ·  every {self._context.pollInterval()}s"
             )
         if reading.intervalMs is not None:
-            self._afterId = self.after(reading.intervalMs, self._refresh)
+            # The time this refresh took counts towards the interval, so the previews keep their pace.
+            elapsedMs = int((time.perf_counter() - startedAt) * 1000)
+            self._afterId = self.after(max(reading.intervalMs - elapsedMs, 1), self._refresh)
+
+    def _showCards(self, results: list[tuple[Process, int]], singleGauge: bool, anyProcess: bool) -> None:
+        """Keeps the cards and just shows them the new counts while nothing else changed; rebuilding
+        them on every reading would make the previews stutter."""
+        layout = (cards.layoutOf(self._context, [process for process, _ in results]), singleGauge, anyProcess)
+        if layout == self._cardsLayout:
+            for card, (_, count) in zip(self._cards, results):
+                card.show(count)
+            return
+        self._cardsLayout = layout
+        for widget in self._body.winfo_children():
+            widget.destroy()
+        self._cards = []
+        if not results:
+            tk.Label(
+                self._body,
+                text="Every process is in a window of its own" if anyProcess else "No process found",
+                bg=BG_DARK, fg=FG_EMPTY,
+                font=("Consolas", 10), pady=12,
+            ).pack()
+            return
+        for process, count in results:
+            self._cards.append(self._renderProcess(process, count, singleGauge))

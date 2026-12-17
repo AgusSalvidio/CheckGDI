@@ -12,7 +12,7 @@ ROW_LABEL_WIDTH = 15
 # Curated shortlist of fonts that read well at small dashboard sizes and ship with Windows,
 # so the picker doesn't have to enumerate every font installed on the machine.
 FONT_CHOICES = (
-    ("auto", "Auto (según estilo)"),
+    ("auto", "Auto (style default)"),
     ("Consolas", "Consolas"),
     ("Bahnschrift", "Bahnschrift"),
     ("Segoe UI", "Segoe UI"),
@@ -118,7 +118,7 @@ def addColorPickerRow(parent: tk.Widget, title: str, resolve: Callable[[], str],
         onChange()
 
     tk.Button(
-        row, text="Elegir", command=pick, bg=BG_CARD, fg=FG_HEADER,
+        row, text="Pick", command=pick, bg=BG_CARD, fg=FG_HEADER,
         activebackground=BG_CARD, activeforeground=FG_HEADER, font=("Consolas", 9),
         relief="flat", padx=6,
     ).pack(side="left", padx=(0, 4))

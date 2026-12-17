@@ -1,9 +1,10 @@
 import copy
 
-from src.core.processManager import ProcessManager
+from src.core.processManagers import processManagerFor
 from src.config.configManager import ConfigManager
 from src.config.settingsStore import SettingsStore
 from src.notifications.notifiableEvent import NotifiableEvent
+from src.notifications.notifiers import notifierFor
 from src.core.process import Process
 from src.core.processLabels import ProcessLabels
 from src.core.designAccess import DesignAccess
@@ -14,17 +15,11 @@ from src.core.zones import Zones
 APP_TITLE = "GDI Monitor"
 
 
-def _defaultNotifier():
-    # Imported lazily: the Notifier module needs pywin32, which injected notifiers don't.
-    from src.notifications.notifier import Notifier
-    return Notifier()
-
-
 class ApplicationContext(DesignAccess):
     def __init__(self, processManager=None, configManager=None, notifier=None, settingsStore=None):
-        self._processManager = processManager or ProcessManager()
+        self._processManager = processManager or processManagerFor()
         self._configManager = configManager or ConfigManager()
-        self._notifier = notifier or _defaultNotifier()
+        self._notifier = notifier or notifierFor()
         self._settingsStore = settingsStore or SettingsStore()
         # Runtime-overridable display settings, seeded from .env for the "Default" profile, then
         # overridden by whatever profiles/selection were last persisted from the UI (if any)

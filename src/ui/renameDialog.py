@@ -27,31 +27,31 @@ class RenameDialog:
     def _build(self) -> None:
         popup = tk.Toplevel(self._owner, bg=BG_DARK)
         self._window = popup
-        popup.title("Nombres")
+        popup.title("Names")
         popup.attributes("-topmost", True)
         popup.resizable(False, False)
         popup.transient(self._owner)
         self._entries = []
 
         tk.Label(
-            popup, text="Nombre de cada proceso", bg=BG_DARK, fg=FG_HEADER,
+            popup, text="Name each process", bg=BG_DARK, fg=FG_HEADER,
             font=("Consolas", 10, "bold"), anchor="w", padx=14, pady=10,
         ).pack(fill="x")
 
         processes = self._processes()
         if not processes:
-            tk.Label(popup, text="No hay procesos", bg=BG_DARK, fg=FG_MUTED, font=("Consolas", 9), padx=14).pack()
+            tk.Label(popup, text="No processes", bg=BG_DARK, fg=FG_MUTED, font=("Consolas", 9), padx=14).pack()
         for process in processes:
             self._buildRow(popup, process)
 
         footer = tk.Frame(popup, bg=BG_DARK)
         footer.pack(fill="x", pady=10)
         tk.Button(
-            footer, text="Guardar", command=self._save, bg="#3a5c3a", fg=FG_HEADER, activebackground="#446b44",
+            footer, text="Save", command=self._save, bg="#3a5c3a", fg=FG_HEADER, activebackground="#446b44",
             activeforeground=FG_HEADER, font=("Consolas", 9, "bold"), relief="flat", padx=14, pady=4,
         ).pack(side="right", padx=(6, 14))
         tk.Button(
-            footer, text="Cancelar", command=popup.destroy, bg=BG_CARD, fg=FG_MUTED, activebackground=BG_CARD,
+            footer, text="Cancel", command=popup.destroy, bg=BG_CARD, fg=FG_MUTED, activebackground=BG_CARD,
             activeforeground=FG_HEADER, font=("Consolas", 9), relief="flat", padx=14, pady=4,
         ).pack(side="right")
 
@@ -73,7 +73,7 @@ class RenameDialog:
         suggestion = self._context.suggestedNameFor(process)
         if suggestion is not None:
             tk.Button(
-                row, text=f"Usar «{suggestion}»", command=lambda v=var, s=suggestion: v.set(s),
+                row, text=f"Use “{suggestion}”", command=lambda v=var, s=suggestion: v.set(s),
                 bg=BAR_BG, fg=FG_HEADER, activebackground=BG_CARD, activeforeground=FG_HEADER,
                 font=("Consolas", 8), relief="flat", padx=6,
             ).pack(side="left", padx=(6, 0))

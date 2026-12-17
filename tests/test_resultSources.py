@@ -1,7 +1,9 @@
 import unittest
 
 from src.core.process import Process
-from src.core.resultSources import ResultSources
+from src.core.resultSources import (
+    ResultSources, DEMO_STEP, DEMO_INTERVAL_MS, HOLD_STEP, HOLD_DECAY_STEP, HOLD_INTERVAL_MS,
+)
 
 GDI_MAX = 1000
 POLL_MS = 10000
@@ -30,8 +32,9 @@ class DemoTest(unittest.TestCase):
         demo = sources()
         demo.setDemo(True)
 
-        climbing = [counts(demo.read())[0] for _ in range(50)]
-        falling = [counts(demo.read())[0] for _ in range(50)]
+        stepsToTheTop = round(1 / DEMO_STEP)
+        climbing = [counts(demo.read())[0] for _ in range(stepsToTheTop)]
+        falling = [counts(demo.read())[0] for _ in range(stepsToTheTop)]
 
         self.assertEqual(1000, max(climbing))
         self.assertEqual(sorted(climbing), climbing)
@@ -45,8 +48,8 @@ class DemoTest(unittest.TestCase):
         reading = demo.read()
 
         self.assertEqual("demo.exe", reading.results[0][0].name)
-        self.assertEqual(120, reading.intervalMs)
-        self.assertEqual("modo de prueba · valores simulados", reading.note)
+        self.assertEqual(DEMO_INTERVAL_MS, reading.intervalMs)
+        self.assertEqual("test mode · simulated values", reading.note)
 
     def testTurningItOnAgainRestartsFromZero(self):
         demo = sources()
@@ -56,7 +59,7 @@ class DemoTest(unittest.TestCase):
 
         demo.setDemo(True)
 
-        self.assertEqual([20], counts(demo.read()))
+        self.assertEqual([int(GDI_MAX * DEMO_STEP)], counts(demo.read()))
 
     def testTurningItOffGoesBackToTheRealProcesses(self):
         demo = sources()
@@ -93,8 +96,8 @@ class HoldRevTest(unittest.TestCase):
 
         reading = held.read()
 
-        self.assertEqual(60, reading.intervalMs)
-        self.assertEqual("modo de prueba · mantené presionado para acelerar", reading.note)
+        self.assertEqual(HOLD_INTERVAL_MS, reading.intervalMs)
+        self.assertEqual("test mode · hold the button to rev up", reading.note)
 
     def testItWinsOverEveryOtherSource(self):
         held = sources()
@@ -102,7 +105,7 @@ class HoldRevTest(unittest.TestCase):
         held.setFixed(True, 500)
         held.startHoldRev()
 
-        self.assertEqual(30, counts(held.read())[0])
+        self.assertEqual(int(GDI_MAX * HOLD_STEP), counts(held.read())[0])
 
     def testPressingAgainWhileItDecaysKeepsTheCurrentValue(self):
         held = sources()
@@ -114,7 +117,7 @@ class HoldRevTest(unittest.TestCase):
 
         held.startHoldRev()
 
-        self.assertEqual(int(GDI_MAX * (0.15 - 0.015 + 0.03)), counts(held.read())[0])
+        self.assertEqual(int(GDI_MAX * (5 * HOLD_STEP - HOLD_DECAY_STEP + HOLD_STEP)), counts(held.read())[0])
 
     def testItIsActiveFromTheFirstPressUntilItEnds(self):
         held = sources()
@@ -136,7 +139,7 @@ class HoldRevTest(unittest.TestCase):
 
         reading = held.read()
 
-        self.assertEqual("modo de prueba · valor fijo simulado", reading.note)
+        self.assertEqual("test mode · fixed simulated value", reading.note)
         self.assertIsNone(reading.intervalMs)
 
 
@@ -149,7 +152,7 @@ class FixedTest(unittest.TestCase):
 
         self.assertEqual([777], counts(reading))
         self.assertIsNone(reading.intervalMs)
-        self.assertEqual("modo de prueba · valor fijo simulado", reading.note)
+        self.assertEqual("test mode · fixed simulated value", reading.note)
 
     def testItWinsOverDemo(self):
         fixed = sources()

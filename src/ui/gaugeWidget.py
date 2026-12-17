@@ -18,6 +18,7 @@ from src.ui.palette import (
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
+from src.ui.reusingCanvas import ReusingCanvas
 
 # Sweep goes clockwise from bottom-left (135°) through the top to bottom-right (405°=45°),
 # matching a classic automotive RPM dial.
@@ -648,10 +649,18 @@ def isRectangularStyle(gaugeStyle: str) -> bool:
     return gaugeStyle in RECTANGULAR_GAUGE_STYLES
 
 
-def draw(canvas: tk.Canvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
-    if not canvas.winfo_exists():
+def draw(target: tk.Canvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
+    if not target.winfo_exists():
         return
-    canvas.delete("all")
+    canvas = ReusingCanvas.on(target)
+    canvas.begin()
+    try:
+        _drawStyle(canvas, width, height, count, gdiMax, design)
+    finally:
+        canvas.end()
+
+
+def _drawStyle(canvas: ReusingCanvas, width: int, height: int, count: int, gdiMax: int, design: GaugeDesign) -> None:
     if width < 20 or height < 20:
         return
 
