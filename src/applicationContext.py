@@ -135,8 +135,9 @@ class ApplicationContext(DesignAccess):
     # ── Detached windows ──────────────────────────────────────────────────────
 
     def detach(self, process: Process) -> None:
-        """Takes a process out of the group into a window of its own, with a copy of the current design."""
-        if not self.isDetached(process):
+        """Takes a process out of the group into a window of its own, with a copy of the current design.
+        The made-up process of the previews stays in the group: it is gone as soon as the preview ends."""
+        if not process.isSimulated() and not self.isDetached(process):
             self._attachWindow(process)
             self._rememberDetachedWindows()
 

@@ -112,16 +112,18 @@ class MonitorWindow(tk.Tk):
             self._footer.pack(fill="x")
 
     def _renderProcess(self, process: Process, count: int, compact: bool):
+        # The made-up process of the previews has no window of its own to go to.
+        onDetach = None if process.isSimulated() else lambda: self._detach(process)
         if self._context.viewStyle() == "gauge":
             if gaugeStyles.isRectangular(self._context.gaugeStyle()):
                 self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
             else:
                 self.minsize(*GAUGE_VIEW_MINSIZE)
             return cards.GaugeCard(
-                self._body, process, count, self._context, compact=compact, onDetach=lambda: self._detach(process),
+                self._body, process, count, self._context, compact=compact, onDetach=onDetach,
             )
         self.minsize(*BARS_VIEW_MINSIZE)
-        return cards.BarCard(self._body, process, count, self._context, onDetach=lambda: self._detach(process))
+        return cards.BarCard(self._body, process, count, self._context, onDetach=onDetach)
 
     def _applyAspectLock(self, singleGauge: bool) -> None:
         """Keeps the window square while a single round gauge is shown, so resizing it

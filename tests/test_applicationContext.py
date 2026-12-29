@@ -361,6 +361,14 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertNotIn("profiles", self.store.stored)
 
+    def testTheSimulatedProcessOfThePreviewsCannotBeDetached(self):
+        context = self.contextWith()
+
+        context.detach(Process.simulated())
+
+        self.assertFalse(context.isDetached(Process.simulated()))
+        self.assertNotIn("detachedWindows", self.store.stored)
+
     # ── Remembering the detached windows ──────────────────────────────────────
 
     def testDetachingAndReattachingKeepsTheRememberedCountPerExecutable(self):

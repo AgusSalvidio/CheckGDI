@@ -13,6 +13,12 @@ class SimulatedProcessTest(unittest.TestCase):
     def testDisplaysAsSimulatedPreview(self):
         self.assertEqual("Preview (simulated)", Process.simulated().displayName())
 
+    def testKnowsItIsSimulated(self):
+        self.assertTrue(Process.simulated().isSimulated())
+
+    def testARealProcessIsNotSimulatedEvenWithTheSameName(self):
+        self.assertFalse(Process.composedOf(name="demo.exe", pid=0).isSimulated())
+
 
 if __name__ == "__main__":
     unittest.main()
