@@ -33,6 +33,7 @@ class MonitorWindow(tk.Tk):
             fallbackIntervalMs=lambda: context.pollInterval() * 1000,
         )
         self._processWindows: dict[int, ProcessWindow] = {}
+        self._liveResults: list[tuple[Process, int]] = []  # the last reading of the real processes
         self._cards: list = []
         self._cardsLayout: tuple | None = None
         self._geometrySaveAfterId: str | None = None
@@ -162,6 +163,9 @@ class MonitorWindow(tk.Tk):
         if self._geometrySaveAfterId is not None:
             self.after_cancel(self._geometrySaveAfterId)
             self._geometrySaveAfterId = None
+        if self._afterId is not None:
+            self.after_cancel(self._afterId)
+            self._afterId = None
         self._saveGeometry()
         self.destroy()
 
@@ -204,8 +208,10 @@ class MonitorWindow(tk.Tk):
 
         reading = self._sources.read()
         if not reading.simulated:
-            # A preview shows only its made-up process: the separate windows keep their place and last count.
-            self._syncProcessWindows(reading.results)
+            self._liveResults = reading.results
+        # A preview only reads its made-up process: the separate windows keep the last count of their own, but they
+        # can still be closed or change their design.
+        self._syncProcessWindows(self._liveResults)
         results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
         self._groupProcesses = [process for process, _ in results]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"

@@ -31,18 +31,26 @@ class ProcessWindow(tk.Toplevel):
         self._body.pack(fill="both", expand=True)
         self._sizedFor: str | None = None
         self._card = None
+        self._count: int | None = None
         self._cardLayout: tuple | None = None
 
     def show(self, process: Process, count: int) -> None:
-        """Shows the new count on the card it has, unless something else changed and the card has to be built again."""
+        """Shows the new count on the card it has, unless something else changed and the card has to be built again.
+        With nothing new it draws nothing: a preview asks for the same count on every one of its many refreshes."""
         self._process = process
         self.title(self._context.displayNameFor(process))
         self._fitToView()
         layout = cards.layoutOf(self._context, [process])
         if layout == self._cardLayout:
+            if count == self._count:
+                return
             self._card.show(count)
-            return
-        self._cardLayout = layout
+        else:
+            self._cardLayout, self._count = layout, None
+            self._buildCard(process, count)
+        self._count = count  # only once it is drawn: one that failed is tried again on the next refresh
+
+    def _buildCard(self, process: Process, count: int) -> None:
         for widget in self._body.winfo_children():
             widget.destroy()
         if self._context.viewStyle() == "gauge":
