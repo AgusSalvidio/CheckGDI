@@ -60,7 +60,7 @@ class GaugeStylesTest(unittest.TestCase):
     def testTheDefaultFontsAreTheOnesTheStylesAlwaysHad(self):
         self.assertEqual("Georgia", lookOf("retro").font())
         self.assertEqual("Bahnschrift", lookOf("veglia").font())
-        for key in ("digital", "jdm", "telemetry"):
+        for key in ("jdm", "telemetry"):
             self.assertEqual("Consolas", lookOf(key).font())
 
     def testAnUnknownStyleDrawsAsClassic(self):

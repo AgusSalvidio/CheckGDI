@@ -30,3 +30,12 @@ def blend(colorA: str, colorB: str, t: float) -> str:
     """The color at `t` of the way (0 to 1) from the first to the second."""
     t = max(0.0, min(t, 1.0))
     return "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(hexToRgb(colorA), hexToRgb(colorB)))
+
+
+def ringPiece(cx: float, cy: float, inner: float, outer: float, startDeg: float, endDeg: float,
+              steps: int = 72) -> list[float]:
+    """The outline of a piece of a ring between two radii and two angles."""
+    angles = [startDeg + (endDeg - startDeg) * i / steps for i in range(steps + 1)]
+    return flat(
+        [point(cx, cy, outer, angle) for angle in angles] + [point(cx, cy, inner, angle) for angle in reversed(angles)]
+    )

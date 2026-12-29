@@ -85,12 +85,6 @@ class VisibilityTest(unittest.TestCase):
         self.assertIn(CHOSEN, colorsUsed(drawn("classic", tickColor=CHOSEN)))
         self.assertNotIn(CHOSEN, colorsUsed(drawn("classic", tickColor=CHOSEN, showTicks=False)))
 
-    def testTheDigitalReferenceTicksCanBeHidden(self):
-        shown = drawn("digital").create_line.call_count
-        hidden = drawn("digital", showTicks=False).create_line.call_count
-
-        self.assertGreater(shown, hidden)
-
 
 class SavedDesignTest(unittest.TestCase):
     def testSwitchesComeBackWithTheirTypesAndTheOldStepsAreIgnored(self):

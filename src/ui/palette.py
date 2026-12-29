@@ -27,10 +27,11 @@ GAUGE_RETRO_TICK   = "#2b2620"
 GAUGE_RETRO_NUMBER = "#1a1712"
 GAUGE_RETRO_NEEDLE = "#a4231d"
 
-# "digital" gauge style — modern LCD-cluster progress ring
-GAUGE_DIGITAL_BG      = "#0b0b10"
-GAUGE_DIGITAL_TRACK   = "#24242b"
-GAUGE_DIGITAL_LABEL   = "#7d8190"
+# "digital" gauge style — TV race graphic: blue scale ring over a gray disc
+GAUGE_DIGITAL_BG     = "#45454b"
+GAUGE_DIGITAL_RING   = "#0a5bd1"
+GAUGE_DIGITAL_TRACK  = "#2c2c31"
+GAUGE_DIGITAL_NUMBER = "#ffffff"
 
 # "veglia" gauge style — 70s/80s Italian dial (Veglia Borletti), black face with yellow markings,
 # numbering rotated so 0 sits at 3 o'clock instead of bottom-center
