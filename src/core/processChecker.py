@@ -35,7 +35,7 @@ class ProcessChecker:
             self._context.publish(
                 NotifiableEvent.composedOf(
                     title="GDI Alert",
-                    message=f"{process.displayName()} (PID {process.pid}): GDI count is {count}",
+                    message=f"{self._context.displayNameFor(process)} (PID {process.pid}): GDI count is {count}",
                     app_name="CheckGDI",
                     app_icon="",
                     timeout=3,
