@@ -64,7 +64,7 @@ python -m unittest discover -s tests -t .
 To run a single test module:
 
 ```cmd
-python -m unittest tests.core.test_zones
+python -m unittest tests.core.testZones
 ```
 
 ## Project layout
