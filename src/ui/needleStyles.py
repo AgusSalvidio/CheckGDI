@@ -117,9 +117,29 @@ class SlimNeedle(NeedleStyle):
         )
 
 
+class TippedNeedle(NeedleStyle):
+    """Broad blade that ends in a tip of another color, with a wedge as counterweight — old TV race graphics."""
+
+    key, label = "tipped", "Tipped"
+
+    def draw(self, canvas, pose, colors):
+        length, thickness = pose.length, pose.thickness
+        neck, neckWidth = length * 0.7, length * 0.03 * thickness
+        canvas.create_polygon(
+            *pose.blade((-length * 0.11, length * 0.048 * thickness), (-length * 0.33, length * 0.096 * thickness)),
+            fill=colors.tail, outline="",
+        )
+        canvas.create_polygon(
+            *pose.blade((0, length * 0.06 * thickness), (neck, neckWidth)), fill=colors.needle, outline="",
+        )
+        canvas.create_polygon(
+            *pose.blade((neck, neckWidth), (length, length * 0.012 * thickness)), fill=colors.accent, outline="",
+        )
+
+
 AUTO = ("auto", "Auto (style default)")  # each gauge style's own needle
 
-NEEDLE_STYLES = (ClassicNeedle(), SportNeedle(), TwinNeedle(), LineNeedle(), SlimNeedle())
+NEEDLE_STYLES = (ClassicNeedle(), SportNeedle(), TwinNeedle(), LineNeedle(), SlimNeedle(), TippedNeedle())
 
 
 def needleOf(key: str) -> NeedleStyle:
