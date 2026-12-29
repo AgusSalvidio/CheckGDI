@@ -55,8 +55,13 @@ class ConfigManager:
     def _str(self, key: str, default: str) -> str:
         return self._environment.get(key, default).strip().lower()
 
-    def _int(self, key: str, default: int) -> int:
-        return int(self._environment.get(key, str(default)))
+    def _int(self, key: str, default: int, lowest: int = 0) -> int:
+        """A whole number, never below `lowest`; anything that is not one falls back to `default`."""
+        try:
+            value = int(self._environment.get(key, str(default)).strip())
+        except ValueError:
+            value = default
+        return max(value, lowest)
 
     def _bool(self, key: str, default: bool) -> bool:
         return self._environment.get(key, str(default)).strip().lower() == "true"
@@ -77,7 +82,7 @@ class ConfigManager:
     # ── Polling / thresholds ─────────────────────────────────────────────────
 
     def pollInterval(self) -> int:
-        return self._int("POLL_INTERVAL", 10)
+        return self._int("POLL_INTERVAL", 10, lowest=1)
 
     def gdiWarnThreshold(self) -> int:
         return self._int("GDI_WARN_THRESHOLD", 100)
@@ -86,7 +91,7 @@ class ConfigManager:
         return self._int("GDI_CRITICAL_THRESHOLD", 300)
 
     def gdiMax(self) -> int:
-        return self._int("GDI_MAX", 10000)
+        return self._int("GDI_MAX", 10000, lowest=1)
 
     def zones(self) -> Zones:
         warn, critical = sorted((self.gdiWarnThreshold(), self.gdiCriticalThreshold()))
