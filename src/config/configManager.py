@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-from src.core.gaugeDesign import GaugeDesign, clampedMajorSteps, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
+from src.core.gaugeDesign import GaugeDesign, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX
 from src.core.zones import Zones
 
 SWITCH_KEYS = {
@@ -143,14 +143,6 @@ class ConfigManager:
     def needleThickness(self) -> float:
         return self._float("NEEDLE_THICKNESS", 1.0, NEEDLE_THICKNESS_MIN, NEEDLE_THICKNESS_MAX)
 
-    def majorSteps(self) -> int:
-        """Number of major divisions of the scale; 0 keeps the style's own."""
-        try:
-            steps = int(self._environment.get("GAUGE_MAJOR_STEPS", "0").strip())
-        except ValueError:
-            return 0
-        return clampedMajorSteps(steps)
-
     def gaugeDesign(self) -> GaugeDesign:
         return GaugeDesign(
             gaugeStyle=self.gaugeStyle(), needleStyle=self.needleStyle(), needleColor=self.needleColor(),
@@ -158,7 +150,6 @@ class ConfigManager:
             dialColor=self.dialColor(), needleThickness=self.needleThickness(), fontFamily=self.fontFamily(),
             zones=self.zones(),
             labelText=self._environment.get("GAUGE_LABEL_TEXT", "auto").strip().replace("\\n", "\n"),
-            majorSteps=self.majorSteps(),
             **{switch: self._bool(key, True) for switch, key in SWITCH_KEYS.items()},
             **{field: self._str(key, "auto") for field, key in AUTO_DESIGN_KEYS.items()},
         )

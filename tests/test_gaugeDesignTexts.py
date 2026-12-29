@@ -61,18 +61,8 @@ class ScaleStepsTest(unittest.TestCase):
         numbers = [t for t in texts(drawn("classic")) if t.isdigit() and int(t) <= 10 and t != "1234"]
 
         self.assertEqual([str(n) for n in range(11)], numbers)
-
-    def testTheAnalogScaleCanHaveFewerNumbers(self):
-        numbers = [t for t in texts(drawn("classic", majorSteps=5)) if t.isdigit() and t != "1234"]
-
-        self.assertEqual(["0", "2", "4", "6", "8", "10"], numbers)
-
-    def testTheJdmScaleKeepsItsOwnDefaultAndCanBeChanged(self):
-        default = scaleNumbers(drawn("jdm"))
-        fewer = scaleNumbers(drawn("jdm", majorSteps=5))
-
-        self.assertEqual(10, len(default))
-        self.assertEqual(6, len(fewer))
+    def testTheJdmScaleHasTenStepsToo(self):
+        self.assertEqual([str(n) for n in range(11)], scaleNumbers(drawn("jdm")))
 
 
 class VisibilityTest(unittest.TestCase):
@@ -110,40 +100,32 @@ class VisibilityTest(unittest.TestCase):
 
 
 class SavedDesignTest(unittest.TestCase):
-    def testStepsAndSwitchesComeBackWithTheirTypes(self):
+    def testSwitchesComeBackWithTheirTypesAndTheOldStepsAreIgnored(self):
         default = ConfigManager(environment={}).gaugeDesign()
 
         restored = GaugeDesign.fromDict({"majorSteps": "5", "showTicks": 0}, default)
 
-        self.assertEqual(5, restored.majorSteps)
         self.assertIs(False, restored.showTicks)
         self.assertIs(True, restored.showNumbers)
 
 
 class EnvironmentTest(unittest.TestCase):
-    def testTheEnvironmentSetsFontsTextsStepsAndSwitches(self):
+    def testTheEnvironmentSetsFontsTextsAndSwitches(self):
         design = ConfigManager(environment={
-            "GAUGE_LABEL_FONT_FAMILY": "Impact", "GAUGE_LABEL_TEXT": "Handles\\nx1000", "GAUGE_MAJOR_STEPS": "8",
+            "GAUGE_LABEL_FONT_FAMILY": "Impact", "GAUGE_LABEL_TEXT": "Handles\\nx1000",
             "GAUGE_SHOW_TICKS": "false",
         }).gaugeDesign()
 
         self.assertEqual("impact", design.labelFontFamily)
         self.assertEqual("Handles\nx1000", design.labelText)
-        self.assertEqual(8, design.majorSteps)
         self.assertIs(False, design.showTicks)
         self.assertIs(True, design.showLabel)
 
     def testTheDefaultsKeepTheCurrentLook(self):
         design = ConfigManager(environment={}).gaugeDesign()
 
-        self.assertEqual(("auto", "auto", 0), (design.labelFontFamily, design.labelText, design.majorSteps))
+        self.assertEqual(("auto", "auto"), (design.labelFontFamily, design.labelText))
         self.assertTrue(all((design.showTicks, design.showNumbers, design.showLabel, design.showReadout)))
-
-    def testTheNumberOfStepsStaysInARangeThatCanBeDrawn(self):
-        self.assertEqual(2, ConfigManager(environment={"GAUGE_MAJOR_STEPS": "1"}).gaugeDesign().majorSteps)
-        self.assertEqual(20, ConfigManager(environment={"GAUGE_MAJOR_STEPS": "99"}).gaugeDesign().majorSteps)
-        self.assertEqual(0, ConfigManager(environment={"GAUGE_MAJOR_STEPS": "0"}).gaugeDesign().majorSteps)
-        self.assertEqual(0, ConfigManager(environment={"GAUGE_MAJOR_STEPS": "many"}).gaugeDesign().majorSteps)
 
 
 if __name__ == "__main__":

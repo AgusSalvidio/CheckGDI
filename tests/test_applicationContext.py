@@ -582,7 +582,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testEveryNewDesignValueSurvivesASaveAndReload(self):
         context = self.contextWith()
         changed = context.design().replacing(
-            hubRingColor="#111111", labelText="Handles", majorSteps=5, showTicks=False, cardColor="#222222",
+            hubRingColor="#111111", labelText="Handles", showTicks=False, cardColor="#222222",
         )
 
         context.setDesign(changed)

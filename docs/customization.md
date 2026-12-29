@@ -51,7 +51,7 @@ The ⚙ button opens the Settings window, organized in tabs on the left. Every c
 | **Design**       | Gauge style; dial, number, tick, major tick, bezel (both tones), inner-ring and glow colors; the font     |
 | **Needle**       | Needle style, color, tail color, hub (ring and cap) and thickness                                         |
 | **Zones**        | Multicolor or mono tick mode and its accent color; the yellow and red thresholds; the color of each zone |
-| **Scale & text** | Label text, font and color; number of scale divisions; whether to show ticks, numbers, label, readout, zone sector and glow |
+| **Scale & text** | Label text, font and color; whether to show ticks, numbers, label, readout, zone sector and glow |
 | **Bars & LEDs**  | Segment, LED and gradient colors of `jdm`, `telemetry` and `digital`                                      |
 | **Cards**        | Card background, text and font; progress bar track and percentage colors                                 |
 | **Testing**      | Simulated values to preview a design without a real process (see below)                                 |

@@ -4,15 +4,15 @@ from unittest.mock import MagicMock
 from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
 
-GDI_MAX = 10000
+SCALED_STYLES = ("classic", "jdm")
 
 
-def scaleNumbers(gaugeStyle, majorSteps, gdiMax=GDI_MAX):
+def scaleNumbers(gdiMax, gaugeStyle="classic", **environment):
     """The texts the gauge draws when only its scale numbers are shown."""
     canvas = MagicMock()
     canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(
-        gaugeStyle=gaugeStyle, majorSteps=majorSteps, showLabel=False, showReadout=False,
+    design = ConfigManager(environment=environment).gaugeDesign().replacing(
+        gaugeStyle=gaugeStyle, showLabel=False, showReadout=False,
     )
     gaugeWidget.draw(canvas, 400, 400, 0, gdiMax, design)
     return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
@@ -20,27 +20,29 @@ def scaleNumbers(gaugeStyle, majorSteps, gdiMax=GDI_MAX):
 
 class ScaleNumbersTest(unittest.TestCase):
     def testWholeThousandsShowNoDecimals(self):
-        for style in ("classic", "jdm"):
+        for style in SCALED_STYLES:
             with self.subTest(style=style):
-                self.assertEqual([str(n) for n in range(11)], scaleNumbers(style, 10))
-                self.assertEqual(["0", "2", "4", "6", "8", "10"], scaleNumbers(style, 5))
+                self.assertEqual([str(n) for n in range(11)], scaleNumbers(10000, style))
+                self.assertEqual([str(n) for n in range(0, 21, 2)], scaleNumbers(20000, style))
 
-    def testStepsThatSplitAThousandShowOneDecimal(self):
-        for style in ("classic", "jdm"):
+    def testMarksBetweenThousandsShowOneDecimal(self):
+        for style in SCALED_STYLES:
             with self.subTest(style=style):
-                self.assertEqual(["0", "3.3", "6.7", "10"], scaleNumbers(style, 3))
-                self.assertEqual(["0", "1.4", "2.9", "4.3", "5.7", "7.1", "8.6", "10"], scaleNumbers(style, 7))
+                self.assertEqual(
+                    ["0", "1.2", "2.4", "3.6", "4.8", "6", "7.2", "8.4", "9.6", "10.8", "12"], scaleNumbers(12000, style),
+                )
+                self.assertEqual([f"{n / 2:g}" for n in range(11)], scaleNumbers(5000, style))
 
     def testEveryNumberIsTheOneAtItsPosition(self):
-        numbers = scaleNumbers("classic", 20)
+        numbers = scaleNumbers(7000)
 
-        self.assertEqual([f"{n / 2:g}" for n in range(21)], numbers)
+        self.assertEqual([f"{n * 0.7:.1f}".removesuffix(".0") for n in range(11)], numbers)
         self.assertEqual(len(numbers), len(set(numbers)))
 
-    def testTheJdmDefaultStepsShowWhereEachMarkReallyIs(self):
-        self.assertEqual(
-            ["0", "1.1", "2.2", "3.3", "4.4", "5.6", "6.7", "7.8", "8.9", "10"], scaleNumbers("jdm", 0),
-        )
+    def testTheScaleAlwaysHasTenDivisions(self):
+        for style in SCALED_STYLES:
+            with self.subTest(style=style):
+                self.assertEqual([str(n) for n in range(11)], scaleNumbers(10000, style, GAUGE_MAJOR_STEPS="5"))
 
 
 if __name__ == "__main__":

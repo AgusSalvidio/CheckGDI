@@ -6,7 +6,6 @@ orchestration, not the whole settings-UI tree."""
 import tkinter as tk
 from typing import Callable
 
-from src.core.gaugeDesign import clampedMajorSteps, MAJOR_STEPS_MAX
 from src.ui.palette import BG_DARK, BG_CARD, BAR_BG, FG_HEADER, FG_MUTED, COLOR_RED
 from src.ui.widgets import (
     addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow, addNumberRow, addTextRow, addCheckRow,
@@ -331,11 +330,6 @@ class SettingsDialog:
         addTextRow(parent, "Label text", labelTextForEditing, setLabelText, self._onChange)
         self._fontRow(parent, "Label font", "labelFontFamily")
         self._colorRow(parent, "Label color", "labelColor")
-        addNumberRow(
-            parent, "Steps (0=auto)", lambda: context.design().majorSteps,
-            lambda value: self._setDesignValue("majorSteps", clampedMajorSteps(value)), self._onChange,
-            0, MAJOR_STEPS_MAX,
-        )
         for title, field in (
             ("Show ticks", "showTicks"), ("Show numbers", "showNumbers"),
             ("Show label", "showLabel"), ("Show readout", "showReadout"),

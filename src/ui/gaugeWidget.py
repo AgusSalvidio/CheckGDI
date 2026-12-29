@@ -36,8 +36,7 @@ ANGLE_START = 135.0
 ANGLE_SWEEP = 270.0
 
 GLOW_RINGS = 16
-DEFAULT_MAJOR_STEPS = 10
-JDM_MAJOR_STEPS = 9
+MAJOR_STEPS = 10
 
 
 # ── Geometry helpers ─────────────────────────────────────────────────────────────
@@ -194,7 +193,7 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
                            angleStart: float = ANGLE_START, angleSweep: float = ANGLE_SWEEP,
                            tintByZone: bool = True, majorTickColor: str = "") -> None:
     zones, zoneMode = design.zones, design.zoneMode
-    steps = design.majorSteps or DEFAULT_MAJOR_STEPS
+    steps = MAJOR_STEPS
     minorDivisions = 10  # each minor tick is 1/10th of a major step (100 GDIs when major = 1000)
     majorWidth = 2 if thin else 3
     for step in range(steps + 1):
@@ -649,7 +648,7 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
         canvas.create_rectangle(segLeft + gap, barTop, segRight - gap, barBottom, fill=color, outline="")
 
     if design.showNumbers:
-        steps = design.majorSteps or JDM_MAJOR_STEPS
+        steps = MAJOR_STEPS
         labelY = barBottom + halfHeight * 0.12
         for step in range(steps + 1):
             tick = gdiMax * step // steps
