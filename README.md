@@ -2,6 +2,12 @@
 
 ![CheckGDI logo](assets/logos/logo.png)
 
+[![CI](https://github.com/AgusSalvidio/CheckGDI/actions/workflows/ci.yml/badge.svg)](https://github.com/AgusSalvidio/CheckGDI/actions/workflows/ci.yml)
+[![Markdown Lint](https://github.com/AgusSalvidio/CheckGDI/actions/workflows/markdown-lint.yml/badge.svg)](https://github.com/AgusSalvidio/CheckGDI/actions/workflows/markdown-lint.yml)
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-informational)](https://www.python.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-informational)](LICENSE)
+
 Real-time GDI object monitor for Windows. CheckGDI watches the processes you
 choose and shows how many GDI objects each one holds, in an always-on-top window
 with traffic-light colors, so a GDI leak is visible long before the process hits
