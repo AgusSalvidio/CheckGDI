@@ -6,15 +6,12 @@ from typing import Callable
 
 from src.core.process import Process
 from src.ui import cards
-from src.ui import gaugeStyles
+from src.ui import windowSizes
 from src.ui.palette import BG_DARK
 from src.ui.renameDialog import RenameDialog
 from src.ui.settingsDialog import SettingsDialog
 from src.ui.toolButtons import ToolButtons
 
-BARS_MINSIZE = (280, 90)
-GAUGE_MINSIZE = (140, 140)
-RECT_GAUGE_MINSIZE = (280, 120)
 DEFAULT_SIZE = "300x300"
 BARS_SIZE = "320x110"
 
@@ -65,12 +62,10 @@ class ProcessWindow(tk.Toplevel):
 
     def _fitToView(self) -> None:
         """Sets the minimum size of the view in use, and an initial size when the view changes."""
-        view = "bars" if self._context.viewStyle() != "gauge" else (
-            "rect" if gaugeStyles.isRectangular(self._context.gaugeStyle()) else "round"
-        )
+        view = windowSizes.viewOf(self._context)
         if view == self._sizedFor:
             return
         self._sizedFor = view
         self._placeTools(floating=view != "bars")
-        self.minsize(*{"bars": BARS_MINSIZE, "rect": RECT_GAUGE_MINSIZE, "round": GAUGE_MINSIZE}[view])
+        self.minsize(*windowSizes.minimumSizeOf(view))
         self.geometry({"bars": BARS_SIZE}.get(view, DEFAULT_SIZE))
