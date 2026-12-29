@@ -1,5 +1,3 @@
-import copy
-
 from src.core.processManagers import processManagerFor
 from src.config.configManager import ConfigManager
 from src.config.settingsStore import SettingsStore
@@ -10,6 +8,7 @@ from src.core.processLabels import ProcessLabels
 from src.core.designAccess import DesignAccess
 from src.core.detachedWindows import DetachedWindows
 from src.core.gaugeDesign import GaugeDesign
+from src.core.profiles import Profiles
 from src.core.windowContext import WindowContext
 from src.core.zones import Zones
 
@@ -31,50 +30,29 @@ class ApplicationContext(DesignAccess):
         self._detachedWindows = DetachedWindows(
             self, saved.get("detachedWindows"), remember=saved.get("rememberDetached", True) is not False)
 
-        # A profile is a saved design. Filling it from the environment design backfills anything
-        # added after the profile was saved, so older settings files keep loading.
         self._defaultDesign = self._configManager.gaugeDesign()
-        savedProfiles = saved.get("profiles")
-        if not savedProfiles:
-            # A pre-profiles flat settings file (last-selected values) becomes the "Default" profile
-            savedProfiles = {"Default": saved}
-        self._profiles: dict = {
-            name: GaugeDesign.fromDict(values, self._defaultDesign).toDict() for name, values in savedProfiles.items()
-        }
-
-        self._activeProfile = saved.get("activeProfile", next(iter(self._profiles)))
-        if self._activeProfile not in self._profiles:
-            self._activeProfile = next(iter(self._profiles))
-
-        self._applyProfileValues(self._profiles[self._activeProfile])
+        self._profiles = Profiles.fromSaved(saved, self._defaultDesign)
 
         # While an edit session is open (settings dialog), changes are previewed live but
         # only written to disk once the session is committed — see beginEditSession() below.
         self._persistenceSuspended = False
-        self._sessionSnapshot: dict | None = None
-
-    def _applyProfileValues(self, values: dict) -> None:
-        self._design = GaugeDesign.fromDict(values, self._defaultDesign)
-
-    def _currentProfileValues(self) -> dict:
-        return self._design.toDict()
+        self._sessionSnapshot: tuple[str, Profiles] | None = None
 
     def design(self) -> GaugeDesign:
-        return self._design
+        return self._profiles.activeDesign()
 
     def setDesign(self, design: GaugeDesign) -> None:
-        self._design = design
+        self._profiles.setActiveDesign(design)
         self._persistSettings()
 
     def _persistSettings(self) -> None:
-        self._profiles[self._activeProfile] = self._currentProfileValues()
         if self._persistenceSuspended:
             return
         self._settingsStore.save({
             "viewStyle": self._viewStyle,
             "windowGeometry": self._windowGeometry,
-            "activeProfile": self._activeProfile,
-            "profiles": self._profiles,
+            "activeProfile": self._profiles.active(),
+            "profiles": self._profiles.toDict(),
             "processLabels": self._processLabels.toDict(),
             "detachedWindows": self._detachedWindows.remembered(),
             "rememberDetached": self._detachedWindows.remembers(),
@@ -88,11 +66,7 @@ class ApplicationContext(DesignAccess):
         the persisted file unless they explicitly choose to keep the changes."""
         if self._persistenceSuspended:
             return
-        self._sessionSnapshot = {
-            "viewStyle": self._viewStyle,
-            "activeProfile": self._activeProfile,
-            "profiles": copy.deepcopy(self._profiles),
-        }
+        self._sessionSnapshot = (self._viewStyle, self._profiles.copy())
         self._persistenceSuspended = True
 
     def commitEditSession(self) -> None:
@@ -107,10 +81,7 @@ class ApplicationContext(DesignAccess):
         self._persistenceSuspended = False
         if self._sessionSnapshot is None:
             return
-        self._viewStyle = self._sessionSnapshot["viewStyle"]
-        self._profiles = self._sessionSnapshot["profiles"]
-        self._activeProfile = self._sessionSnapshot["activeProfile"]
-        self._applyProfileValues(self._profiles[self._activeProfile])
+        self._viewStyle, self._profiles = self._sessionSnapshot
         self._sessionSnapshot = None
 
     # ── Processes ─────────────────────────────────────────────────────────────
@@ -118,7 +89,7 @@ class ApplicationContext(DesignAccess):
     def loadedProcesses(self) -> list[Process]:
         processes = self._processManager.processesNamed(self._configManager.processNames())
         self._processLabels.keepOnly(processes)
-        self._detachedWindows.keepOnly(processes, self._design)
+        self._detachedWindows.keepOnly(processes, self.design())
         return processes
 
     def gdiCountFor(self, process: Process) -> int | None:
@@ -128,7 +99,7 @@ class ApplicationContext(DesignAccess):
 
     def detach(self, process: Process) -> None:
         """Takes a process out of the group into a window of its own, with a copy of the current design."""
-        if self._detachedWindows.detach(process, self._design):
+        if self._detachedWindows.detach(process, self.design()):
             self._saveStraightToDisk("detachedWindows", self._detachedWindows.remembered())
 
     def reattach(self, process: Process) -> None:
@@ -242,43 +213,23 @@ class ApplicationContext(DesignAccess):
     # ── Profiles ──────────────────────────────────────────────────────────────
 
     def profileNames(self) -> list[str]:
-        return list(self._profiles.keys())
+        return self._profiles.names()
 
     def activeProfile(self) -> str:
-        return self._activeProfile
+        return self._profiles.active()
 
     def setActiveProfile(self, name: str) -> None:
-        if name not in self._profiles or name == self._activeProfile:
-            return
-        self._activeProfile = name
-        self._applyProfileValues(self._profiles[name])
-        self._persistSettings()
+        if self._profiles.select(name):
+            self._persistSettings()
 
     def createProfile(self, name: str) -> None:
-        name = name.strip()
-        if not name or name in self._profiles:
-            return
-        self._profiles[name] = self._currentProfileValues()
-        self._activeProfile = name
-        self._persistSettings()
+        if self._profiles.create(name):
+            self._persistSettings()
 
     def renameProfile(self, oldName: str, newName: str) -> None:
-        newName = newName.strip()
-        if not newName or oldName not in self._profiles or newName == oldName or newName in self._profiles:
-            return
-        # dict insertion order is preserved on rename, so rebuild it to keep the profile's position.
-        self._profiles = {
-            (newName if key == oldName else key): value for key, value in self._profiles.items()
-        }
-        if self._activeProfile == oldName:
-            self._activeProfile = newName
-        self._persistSettings()
+        if self._profiles.rename(oldName, newName):
+            self._persistSettings()
 
     def deleteProfile(self, name: str) -> None:
-        if name not in self._profiles or len(self._profiles) <= 1:
-            return
-        del self._profiles[name]
-        if self._activeProfile == name:
-            self._activeProfile = next(iter(self._profiles))
-            self._applyProfileValues(self._profiles[self._activeProfile])
-        self._persistSettings()
+        if self._profiles.delete(name):
+            self._persistSettings()
