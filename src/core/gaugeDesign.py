@@ -58,6 +58,10 @@ class GaugeDesign:
     percentageColor: str = "auto"
     percentageShadowColor: str = "auto"
 
+    def __post_init__(self) -> None:
+        thickness = max(NEEDLE_THICKNESS_MIN, min(float(self.needleThickness), NEEDLE_THICKNESS_MAX))
+        object.__setattr__(self, "needleThickness", thickness)  # the only way to set a value of a frozen dataclass
+
     def replacing(self, **changes) -> "GaugeDesign":
         return replace(self, **changes)
 
@@ -74,7 +78,6 @@ class GaugeDesign:
         """Rebuilds a design from saved values; anything missing comes from `default`."""
         values = {field.name: saved.get(field.name, getattr(default, field.name)) for field in fields(cls)}
         values["zones"] = Zones.fromDict(saved.get("zones", {}), default.zones)
-        values["needleThickness"] = float(values["needleThickness"])
         for switch in SWITCHES:
             values[switch] = bool(values[switch])
         return cls(**values)
