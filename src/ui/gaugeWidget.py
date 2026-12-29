@@ -51,6 +51,12 @@ def _angleFor(pct: float, angleStart: float = ANGLE_START, angleSweep: float = A
     return angleStart + max(0.0, min(pct, 1.0)) * angleSweep
 
 
+def _scaleNumber(gdiMax: int, step: int, steps: int) -> str:
+    """The number of a major tick, in thousands: whole when it is, with one decimal when not (1.4, 0.5)."""
+    text = f"{gdiMax * step / steps / 1000:.1f}"
+    return text.removesuffix(".0")
+
+
 def _hexToRgb(color: str) -> tuple[int, int, int]:
     color = color.lstrip("#")
     return int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16)
@@ -204,7 +210,7 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
         if design.showNumbers:
             labelPoint = _point(cx, cy, faceRadius * 0.75, angle)
             canvas.create_text(
-                *labelPoint, text=str(tick // 1000),
+                *labelPoint, text=_scaleNumber(gdiMax, step, steps),
                 fill=numberColor, font=(fontFamily, max(int(faceRadius * 0.15), 8), "bold"), anchor="center",
             )
 
@@ -649,7 +655,7 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
             tick = gdiMax * step // steps
             labelX = barLeft + tick / gdiMax * barWidthTotal
             canvas.create_text(
-                labelX, labelY, text=str(tick // 1000), fill=effectiveNumber,
+                labelX, labelY, text=_scaleNumber(gdiMax, step, steps), fill=effectiveNumber,
                 font=(effectiveFont, max(int(scale * 0.16), 8), "bold"), anchor="n",
             )
 

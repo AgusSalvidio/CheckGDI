@@ -21,6 +21,11 @@ def texts(canvas):
     return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
 
 
+def scaleNumbers(canvas):
+    """The scale numbers among the drawn texts: whole (5) or with one decimal (5.6), never the readout."""
+    return [t for t in texts(canvas) if t.replace(".", "", 1).isdigit() and t != "1234"]
+
+
 def fontOf(canvas, text):
     return next(call.kwargs["font"] for call in canvas.create_text.call_args_list if call.kwargs["text"] == text)
 
@@ -63,8 +68,8 @@ class ScaleStepsTest(unittest.TestCase):
         self.assertEqual(["0", "2", "4", "6", "8", "10"], numbers)
 
     def testTheJdmScaleKeepsItsOwnDefaultAndCanBeChanged(self):
-        default = [t for t in texts(drawn("jdm")) if t.isdigit() and t != "1234"]
-        fewer = [t for t in texts(drawn("jdm", majorSteps=5)) if t.isdigit() and t != "1234"]
+        default = scaleNumbers(drawn("jdm"))
+        fewer = scaleNumbers(drawn("jdm", majorSteps=5))
 
         self.assertEqual(10, len(default))
         self.assertEqual(6, len(fewer))
@@ -77,8 +82,8 @@ class VisibilityTest(unittest.TestCase):
                 shown = texts(drawn(style))
                 hidden = texts(drawn(style, showNumbers=False))
 
-                self.assertIn("5", shown)
-                self.assertNotIn("5", hidden)
+                self.assertIn("10", shown)
+                self.assertNotIn("10", hidden)
                 self.assertIn("1234", hidden)
 
     def testTheLabelCanBeHiddenInEveryStyle(self):
