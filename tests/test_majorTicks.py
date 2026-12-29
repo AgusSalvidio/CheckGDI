@@ -61,10 +61,12 @@ class MajorTickSettingTest(unittest.TestCase):
         self.assertEqual("#222222", gaugeColors.resolvedColor(context, "majorTickColor"))
 
     def testItsSwatchShowsTheColorOfAStyleThatHasItsOwn(self):
-        own = gaugeWidget.ANALOG_GAUGE_SPECS["compact"].majorTickColor
+        spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], majorTickColor=MAJOR)
 
-        self.assertIsNotNone(own)
-        self.assertEqual(own, gaugeColors.resolvedColor(contextFor("compact", tickColor="#222222"), "majorTickColor"))
+        with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"majortest": spec}):
+            swatch = gaugeColors.resolvedColor(contextFor("majortest", tickColor="#222222"), "majorTickColor")
+
+        self.assertEqual(MAJOR, swatch)
 
 
 if __name__ == "__main__":

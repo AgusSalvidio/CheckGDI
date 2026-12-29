@@ -24,12 +24,12 @@ class NeedleDefaultsTest(unittest.TestCase):
                 self.assertEqual(drawingOf(key, spec.needleStyle), drawingOf(key, "auto"))
 
     def testAChosenNeedleReplacesTheOneOfTheStyle(self):
-        self.assertNotEqual(drawingOf("compact", "auto"), drawingOf("compact", "line"))
+        self.assertNotEqual(drawingOf("american", "auto"), drawingOf("american", "line"))
 
     def testTheCopiedStylesHaveTheNeedleOfTheirPhoto(self):
-        needles = {key: gaugeWidget.ANALOG_GAUGE_SPECS[key].needleStyle for key in ("compact", "american", "german")}
+        needles = {key: gaugeWidget.ANALOG_GAUGE_SPECS[key].needleStyle for key in ("american", "german")}
 
-        self.assertEqual({"compact": "classic", "american": "slim", "german": "slim"}, needles)
+        self.assertEqual({"american": "slim", "german": "slim"}, needles)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,6 @@ Everything on this page can be changed live from the ⚙ button, without restart
 | `veglia`    | Black face with yellow markings, 0 at 3 o'clock, numbers in thousands (`x1000`)        |
 | `ferrari`   | Red face with a wide sweep, 0 at 6 o'clock                                             |
 | `aston`     | Gunmetal face, chrome bezel, thin needle, counter-clockwise scale                      |
-| `compact`   | Silver bezel and black face, cut flat at the bottom; red ticks with white major ones, a red bar over the red zone, a big domed hub and a red glow around it |
 | `american`  | D-shaped silver housing, dark navy face, thin white numbers and a filled red sector over the red zone |
 | `amber`     | Pale face with black numbers, black bezel and an orange glow over the whole face        |
 | `german`    | Black face with a thick black bezel, white numbers and a bright orange needle           |
@@ -30,7 +29,7 @@ Everything on this page can be changed live from the ⚙ button, without restart
 
 ## Needle styles
 
-These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`, `compact`, `american`, `amber`, `german`). With **Auto** each design uses its own: `slim` for `american` and `german`, `classic` for the rest.
+These apply to the analog designs (`classic`, `retro`, `veglia`, `ferrari`, `aston`, `american`, `amber`, `german`). With **Auto** each design uses its own: `slim` for `american` and `german`, `classic` for the rest.
 
 | Style     | Look                                                             |
 |-----------|------------------------------------------------------------------|

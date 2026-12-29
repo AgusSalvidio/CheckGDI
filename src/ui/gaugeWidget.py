@@ -15,9 +15,6 @@ from src.ui.palette import (
     GAUGE_TELEMETRY_BG, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
     GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON, GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_NUMBER,
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
-    GAUGE_COMPACT_FACE, GAUGE_COMPACT_BEZEL_LIGHT, GAUGE_COMPACT_BEZEL_DARK, GAUGE_COMPACT_TICK,
-    GAUGE_COMPACT_NUMBER, GAUGE_COMPACT_NEEDLE, GAUGE_COMPACT_GLOW, GAUGE_COMPACT_HUB,
-    GAUGE_COMPACT_HUB_RING, GAUGE_COMPACT_MAJOR_TICK,
     GAUGE_AMERICAN_FACE, GAUGE_AMERICAN_BEZEL_LIGHT, GAUGE_AMERICAN_BEZEL_DARK, GAUGE_AMERICAN_TICK,
     GAUGE_AMERICAN_NUMBER, GAUGE_AMERICAN_NEEDLE, GAUGE_AMERICAN_HUB,
     GAUGE_AMBER_FACE, GAUGE_AMBER_BEZEL_LIGHT, GAUGE_AMBER_BEZEL_DARK, GAUGE_AMBER_TICK,
@@ -428,21 +425,6 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         labelText="X1000", labelYRatio=0.28, labelFontRatio=0.065, numberFontRatio=0.12,
         # Reference dial sweeps counter-clockwise (numbers increase to the left of the gap).
         angleStart=135.0, angleSweep=-270.0,
-    ),
-    "compact": AnalogGaugeSpec(
-        bezelLight=GAUGE_COMPACT_BEZEL_LIGHT, bezelDark=GAUGE_COMPACT_BEZEL_DARK, bezelRings=16,
-        faceRadiusRatio=0.9, faceColor=GAUGE_COMPACT_FACE, innerRingColor=None,
-        tickColor=GAUGE_COMPACT_TICK, numberColor=GAUGE_COMPACT_NUMBER, fontFamily="Bahnschrift", thinTicks=False,
-        needleColor=GAUGE_COMPACT_NEEDLE, needleTailColor=GAUGE_COMPACT_NEEDLE, needleLengthRatio=0.98,
-        hubRingColor=GAUGE_COMPACT_HUB_RING, hubCapColor=GAUGE_COMPACT_HUB,
-        labelText=THOUSANDS_LABEL, labelYRatio=0.6, labelFontRatio=0.07, numberFontRatio=0.11,
-        # Wide scale that starts just under the horizontal on the left and ends the same way on the right.
-        angleStart=170.0, angleSweep=200.0,
-        glowColor=GAUGE_COMPACT_GLOW, glowRadiusRatio=0.55,
-        # Red ticks with white major ones, a red bar on the rim over the red zone, and a big domed hub.
-        majorTickColor=GAUGE_COMPACT_MAJOR_TICK, zoneSector=(0.93, 1.0), hubRadiusRatio=0.17, hubStyle="dome",
-        # Cut low enough for the count to fit between the hub and the cut, under the label.
-        faceCut=0.42, readoutYRatio=0.3,
     ),
     "american": AnalogGaugeSpec(
         bezelLight=GAUGE_AMERICAN_BEZEL_LIGHT, bezelDark=GAUGE_AMERICAN_BEZEL_DARK, bezelRings=14,

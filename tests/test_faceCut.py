@@ -11,10 +11,17 @@ SIZE = 400
 RADIUS = SIZE * 0.47
 
 
-def drawn(faceCut, styleName="compact", **changes):
+# A dial whose scale, label and readout all sit above a cut: the upper half of a circle.
+CUT_DIAL = replace(
+    gaugeWidget.ANALOG_GAUGE_SPECS["classic"], faceRadiusRatio=0.9, angleStart=170.0, angleSweep=200.0,
+    labelYRatio=0.6, readoutYRatio=0.3, glowRadiusRatio=0.55,
+)
+
+
+def drawn(faceCut, base=CUT_DIAL, **changes):
     canvas = MagicMock()
     canvas.winfo_exists.return_value = True
-    spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS[styleName], faceCut=faceCut)
+    spec = replace(base, faceCut=faceCut)
     values = {"gaugeStyle": "cuttest", "dialColor": DIAL, **changes}
     design = ConfigManager(environment={}).gaugeDesign().replacing(**values)
     with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"cuttest": spec}):
@@ -41,7 +48,7 @@ def shapesFilled(canvas, color):
 
 class RoundDialTest(unittest.TestCase):
     def testADialWithoutACutIsAWholeCircle(self):
-        canvas = drawn(None, styleName="classic")
+        canvas = drawn(None, base=gaugeWidget.ANALOG_GAUGE_SPECS["classic"])
 
         self.assertAlmostEqual(2 * RADIUS, max(allYs(canvas)) - min(allYs(canvas)), places=3)
         self.assertEqual("create_oval", shapesFilled(canvas, DIAL)[0][0])
@@ -65,7 +72,7 @@ class CutDialTest(unittest.TestCase):
 
     def testTheBezelRunsAlongTheCutAsThickAsAroundTheArc(self):
         canvas = drawn(0.2)
-        faceRadius = RADIUS * gaugeWidget.ANALOG_GAUGE_SPECS["compact"].faceRadiusRatio
+        faceRadius = RADIUS * CUT_DIAL.faceRadiusRatio
         face = shapesFilled(canvas, DIAL)[0]
 
         self.assertEqual("create_polygon", face[0])
@@ -88,11 +95,6 @@ class CutDialTest(unittest.TestCase):
 
         self.assertTrue(glow)
         self.assertLessEqual(max(y for call in glow for y in ysOf(call)), max(ysOf(face)) + 1e-6)
-
-
-class CompactTest(unittest.TestCase):
-    def testItHasAThinnerBezelThanBefore(self):
-        self.assertGreaterEqual(gaugeWidget.ANALOG_GAUGE_SPECS["compact"].faceRadiusRatio, 0.9)
 
 
 if __name__ == "__main__":
