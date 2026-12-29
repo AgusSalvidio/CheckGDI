@@ -1,7 +1,8 @@
 import unittest
 from dataclasses import replace
 
-from src.ui import gaugeWidget
+from src.ui.gauges.analogGauge import GLOW_RINGS
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
@@ -10,7 +11,7 @@ FACE = "#101010"
 
 
 def drawn(glow=GLOW, **changes):
-    spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], glowColor=glow, glowRadiusRatio=0.8)
+    spec = replace(ANALOG_GAUGE_SPECS["classic"], glowColor=glow, glowRadiusRatio=0.8)
     design = designTestResource.designWith(**{"dialColor": FACE, **changes})
     return gaugeDrawingTestResource.drawnGaugeOfSpec(spec, design)
 
@@ -25,7 +26,7 @@ class GlowTest(unittest.TestCase):
 
     def testTheGlowIsStrongestAtTheCenterAndFadesIntoTheFace(self):
         fills = ovalFills(drawn())
-        glowRings = fills[fills.index(FACE) + 1:][:gaugeWidget.GLOW_RINGS]
+        glowRings = fills[fills.index(FACE) + 1:][:GLOW_RINGS]
 
         self.assertEqual(GLOW, glowRings[-1])
         self.assertNotEqual(GLOW, glowRings[0])

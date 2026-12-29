@@ -26,13 +26,12 @@ class CardColors:
 
     @classmethod
     def of(cls, design: GaugeDesign) -> "CardColors":
-        resolved = gaugeWidget.resolved
         return cls(
-            card=resolved(design.cardColor, BG_CARD), text=resolved(design.cardTextColor, FG_HEADER),
-            muted=resolved(design.cardMutedColor, FG_MUTED), track=resolved(design.barTrackColor, BAR_BG),
-            percentage=resolved(design.percentageColor, FG_HEADER),
-            percentageShadow=resolved(design.percentageShadowColor, BG_DARK),
-            font=resolved(design.cardFontFamily, "Consolas"),
+            card=design.orDefault("cardColor", BG_CARD), text=design.orDefault("cardTextColor", FG_HEADER),
+            muted=design.orDefault("cardMutedColor", FG_MUTED), track=design.orDefault("barTrackColor", BAR_BG),
+            percentage=design.orDefault("percentageColor", FG_HEADER),
+            percentageShadow=design.orDefault("percentageShadowColor", BG_DARK),
+            font=design.orDefault("cardFontFamily", "Consolas"),
         )
 
 

@@ -1,7 +1,7 @@
 import unittest
 from dataclasses import replace
 
-from src.ui import gaugeWidget
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
@@ -14,7 +14,7 @@ RADIUS = SIZE * 0.47
 
 # A dial whose scale, label and readout all sit above a cut: the upper half of a circle.
 CUT_DIAL = replace(
-    gaugeWidget.ANALOG_GAUGE_SPECS["classic"], faceRadiusRatio=0.9, angleStart=170.0, angleSweep=200.0,
+    ANALOG_GAUGE_SPECS["classic"], faceRadiusRatio=0.9, angleStart=170.0, angleSweep=200.0,
     labelYRatio=0.6, readoutYRatio=0.3, glowRadiusRatio=0.55,
 )
 
@@ -43,7 +43,7 @@ def shapesFilled(canvas, color):
 
 class RoundDialTest(unittest.TestCase):
     def testADialWithoutACutIsAWholeCircle(self):
-        canvas = drawn(None, base=gaugeWidget.ANALOG_GAUGE_SPECS["classic"])
+        canvas = drawn(None, base=ANALOG_GAUGE_SPECS["classic"])
 
         self.assertAlmostEqual(2 * RADIUS, max(allYs(canvas)) - min(allYs(canvas)), places=3)
         self.assertEqual("create_oval", shapesFilled(canvas, DIAL)[0][0])

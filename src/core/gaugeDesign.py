@@ -60,6 +60,11 @@ class GaugeDesign:
     def replacing(self, **changes) -> "GaugeDesign":
         return replace(self, **changes)
 
+    def orDefault(self, field: str, default):
+        """The value of a field, or `default` while the design leaves it as "auto"."""
+        value = getattr(self, field)
+        return default if value == "auto" else value
+
     def toDict(self) -> dict:
         return {**{field.name: getattr(self, field.name) for field in fields(self)}, "zones": self.zones.toDict()}
 

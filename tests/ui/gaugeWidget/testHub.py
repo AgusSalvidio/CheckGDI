@@ -1,17 +1,17 @@
 import unittest
 from dataclasses import replace
 
-from src.ui import gaugeWidget
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 RING, CAP, DIAL = "#111111", "#cccccc", "#abcdef"
 SIZE = 400
-FACE = SIZE * 0.47 * gaugeWidget.ANALOG_GAUGE_SPECS["classic"].faceRadiusRatio
+FACE = SIZE * 0.47 * ANALOG_GAUGE_SPECS["classic"].faceRadiusRatio
 
 
 def drawn(**specChanges):
-    spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], **specChanges)
+    spec = replace(ANALOG_GAUGE_SPECS["classic"], **specChanges)
     design = designTestResource.designWith(hubRingColor=RING, hubCapColor=CAP, dialColor=DIAL)
     return gaugeDrawingTestResource.drawnGaugeOfSpec(spec, design, size=SIZE)
 

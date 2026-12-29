@@ -1,7 +1,7 @@
 import unittest
 
 from src.config.configManager import ConfigManager
-from src.ui import gaugeWidget
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 
@@ -14,7 +14,7 @@ class NeedleDefaultsTest(unittest.TestCase):
         self.assertEqual("sport", ConfigManager(environment={"NEEDLE_STYLE": "sport"}).needleStyle())
 
     def testAutoDrawsTheNeedleOfTheStyle(self):
-        for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+        for key, spec in ANALOG_GAUGE_SPECS.items():
             with self.subTest(style=key):
                 self.assertEqual(drawingOf(key, spec.needleStyle), drawingOf(key, "auto"))
 
@@ -22,7 +22,7 @@ class NeedleDefaultsTest(unittest.TestCase):
         self.assertNotEqual(drawingOf("american", "auto"), drawingOf("american", "line"))
 
     def testTheCopiedStylesHaveTheNeedleOfTheirPhoto(self):
-        needles = {key: gaugeWidget.ANALOG_GAUGE_SPECS[key].needleStyle for key in ("american", "german")}
+        needles = {key: ANALOG_GAUGE_SPECS[key].needleStyle for key in ("american", "german")}
 
         self.assertEqual({"american": "slim", "german": "slim"}, needles)
 

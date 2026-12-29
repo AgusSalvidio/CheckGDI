@@ -1,7 +1,8 @@
 import math
 import unittest
 
-from src.ui import gaugeStyles, gaugeWidget
+from src.ui import gaugeStyles
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
@@ -12,7 +13,7 @@ def luminance(color):
 
 
 def specOf(key):
-    return gaugeWidget.ANALOG_GAUGE_SPECS[key]
+    return ANALOG_GAUGE_SPECS[key]
 
 
 def drawnTexts(key, count=4321, **changes):
@@ -25,14 +26,14 @@ class LabelAndReadoutTest(unittest.TestCase):
     """The label and the count must not read as one block: they sit on opposite sides of the hub."""
 
     def testTheyAreOnOppositeSidesOfTheHubInEveryAnalogStyle(self):
-        for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+        for key, spec in ANALOG_GAUGE_SPECS.items():
             with self.subTest(style=key):
                 labelAbove = spec.labelYRatio > 0
                 readoutAbove = spec.readoutYRatio < 0
                 self.assertNotEqual(labelAbove, readoutAbove)
 
     def testTheReadoutKeepsClearOfTheHub(self):
-        for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+        for key, spec in ANALOG_GAUGE_SPECS.items():
             with self.subTest(style=key):
                 self.assertGreaterEqual(abs(spec.readoutYRatio), 0.2)
 
@@ -41,7 +42,7 @@ class CutDialsTest(unittest.TestCase):
     """A dial cut flat at the bottom keeps everything it shows above the cut."""
 
     def cutSpecs(self):
-        return {key: spec for key, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items() if spec.faceCut is not None}
+        return {key: spec for key, spec in ANALOG_GAUGE_SPECS.items() if spec.faceCut is not None}
 
     def testTheScaleEndsAboveTheCut(self):
         for key, spec in self.cutSpecs().items():
@@ -61,11 +62,10 @@ class CommonShapeTest(unittest.TestCase):
 
     STYLES = ("american", "amber", "german")
 
-    def testTheStyleIsListedAsAnAnalogDial(self):
+    def testTheStyleIsListedAsARoundDial(self):
         for key in self.STYLES:
             with self.subTest(style=key):
                 self.assertIn(key, [k for k, _ in gaugeStyles.choices()])
-                self.assertTrue(gaugeStyles.isAnalog(key))
                 self.assertFalse(gaugeStyles.isRectangular(key))
 
     def testTheScaleIsCenteredOnTheTopAndSweepsLessThanAFullTurn(self):

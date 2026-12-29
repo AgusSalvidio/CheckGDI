@@ -2,7 +2,7 @@
 truth shared by the gauge card (for actual drawing) and the settings dialog (for swatch
 previews), instead of duplicating each gauge style's default colors in multiple places."""
 
-from src.ui import cards, gaugeWidget
+from src.ui import cards, gaugeStyles
 
 # The bar card colors are not per gauge style: their defaults live in CardColors.
 _CARD_COLOR_ATTRIBUTES = {
@@ -15,24 +15,4 @@ def resolvedColor(context, field: str) -> str:
     design = context.design()
     if field in _CARD_COLOR_ATTRIBUTES:
         return getattr(cards.CardColors.of(design), _CARD_COLOR_ATTRIBUTES[field])
-    color = getattr(design, field)
-    if color != "auto":
-        return color
-    if field == "accentColor":
-        return resolvedColor(context, "needleColor")
-    if field == "majorTickColor":
-        # Major ticks take the tick color until the design picks one for them.
-        return resolvedColor(context, "tickColor")
-    return gaugeWidget.styleDefault(design.gaugeStyle, field)
-
-
-def resolvedFontFamily(context, field: str = "fontFamily") -> str:
-    """The font a design font field draws with; the label font follows the number font."""
-    font = getattr(context.design(), field)
-    if font != "auto":
-        return font
-    if field == "cardFontFamily":
-        return cards.CardColors.of(context.design()).font
-    if field == "labelFontFamily":
-        return resolvedFontFamily(context)
-    return gaugeWidget.defaultFontFamily(context.gaugeStyle())
+    return gaugeStyles.lookOf(design).color(field)

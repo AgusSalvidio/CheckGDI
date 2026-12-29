@@ -1,6 +1,7 @@
 import unittest
 
-from src.ui import gaugeStyles, gaugeWidget
+from src.ui import gaugeStyles
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
@@ -15,7 +16,7 @@ def drawnTexts(gaugeStyle):
 class AnalogGaugeLabelsTest(unittest.TestCase):
     def testEveryAnalogStyleLabelsItsDialInThousands(self):
         # The dial numbers are drawn as tick // 1000, so the label must say x1000.
-        for styleName, spec in gaugeWidget.ANALOG_GAUGE_SPECS.items():
+        for styleName, spec in ANALOG_GAUGE_SPECS.items():
             with self.subTest(style=styleName):
                 self.assertIn("x1000", spec.labelText.lower().replace(" ", ""))
 
