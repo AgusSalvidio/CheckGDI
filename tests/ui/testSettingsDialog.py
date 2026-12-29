@@ -1,10 +1,11 @@
-import tkinter as tk
 import unittest
+from unittest.mock import patch
 
 from src.core.resultSources import ResultSources
 from src.core.windowContext import WindowContext
 from src.ui.settingsDialog import SettingsDialog
 from tests.testResources.applicationContextTestResource import applicationContextTestResource
+from tests.testResources.screenTestResource import screenTestResource
 
 DESIGN_TABS = ["Design", "Needle", "Zones", "Scale & text", "Bars & LEDs", "Cards"]
 
@@ -13,11 +14,7 @@ class SettingsDialogTestCase(unittest.TestCase):
     """The Settings window on a real display, used through what it shows: its buttons, fields and menus."""
 
     def setUp(self):
-        try:
-            self.root = tk.Tk()
-        except tk.TclError:
-            self.skipTest("needs a display")
-        self.addCleanup(self.root.destroy)
+        self.root = screenTestResource.windowFor(self)
         self.changes = 0
         self.context = applicationContextTestResource.contextStyled("classic")
         self.context.setViewStyle("gauge")
@@ -33,28 +30,17 @@ class SettingsDialogTestCase(unittest.TestCase):
         self.button(name).invoke()
         self.root.update()
 
-    def shown(self, widgetClass, parent=None):
-        """Every widget of the class that is on screen, in order."""
-        found = []
-        for child in (parent or self.root).winfo_children():
-            if child.winfo_class() == widgetClass and child.winfo_ismapped():
-                found.append(child)
-            found += self.shown(widgetClass, child)
-        return found
+    def shown(self, widgetClass):
+        return screenTestResource.shown(self.root, widgetClass)
 
     def button(self, text):
-        self.root.update()
-        return next(button for button in self.shown("Button") if button.cget("text") == text)
+        return screenTestResource.button(self.root, text)
 
     def texts(self):
-        self.root.update()
         return [label.cget("text") for label in self.shown("Label")]
 
     def pick(self, menuIndex, label):
-        self.root.update()
-        menu = self.shown("Menubutton")[menuIndex]
-        menu.nametowidget(menu.cget("menu")).invoke(label)
-        self.root.update()
+        screenTestResource.pick(self.root, label, menuIndex)
 
     def write(self, field, text):
         field.delete(0, "end")
@@ -63,7 +49,6 @@ class SettingsDialogTestCase(unittest.TestCase):
 
 class TabsTest(SettingsDialogTestCase):
     def tabNames(self):
-        self.root.update()
         return [button.cget("text") for button in self.shown("Button") if button.cget("anchor") == "w"]
 
     def testTheMainWindowHasEveryTab(self):
@@ -135,6 +120,24 @@ class EditingTest(SettingsDialogTestCase):
         next(check for check in self.shown("Checkbutton") if check.cget("text") == "Show numbers").invoke()
 
         self.assertIs(False, self.context.design().showNumbers)
+
+    def testAColorIsPickedStartingFromTheOneInUse(self):
+        self.context.setDesign(self.context.design().replacing(dialColor="#123456"))
+        self.openTab("Design")
+
+        with patch("src.ui.widgets.colorchooser.askcolor", return_value=((1, 2, 3), "#010203")) as chooser:
+            self.button("Pick").invoke()
+
+        self.assertEqual("#123456", chooser.call_args.kwargs["color"])
+        self.assertEqual("#010203", self.context.dialColor())
+
+    def testClosingThePickerWithoutAColorChangesNothing(self):
+        self.openTab("Design")
+
+        with patch("src.ui.widgets.colorchooser.askcolor", return_value=(None, None)):
+            self.button("Pick").invoke()
+
+        self.assertEqual("auto", self.context.dialColor())
 
     def testAutoGivesAColorBackToTheStyle(self):
         self.context.setDesign(self.context.design().replacing(dialColor="#123456"))
