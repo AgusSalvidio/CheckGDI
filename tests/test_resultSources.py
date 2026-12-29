@@ -169,6 +169,34 @@ class FixedTest(unittest.TestCase):
         self.assertEqual(REAL, fixed.read().results)
 
 
+class SimulatedTest(unittest.TestCase):
+    def testARealReadingIsNotSimulated(self):
+        self.assertFalse(sources().read().simulated)
+
+    def testEveryPreviewReadingIsSimulated(self):
+        previews = {
+            "demo": lambda s: s.setDemo(True),
+            "fixed": lambda s: s.setFixed(True, 500),
+            "hold": lambda s: s.startHoldRev(),
+        }
+        for name, turnOn in previews.items():
+            with self.subTest(preview=name):
+                previewing = sources()
+                turnOn(previewing)
+
+                self.assertTrue(previewing.read().simulated)
+
+    def testTheLastTickOfAHeldRevIsStillSimulated(self):
+        held = sources()
+        held.startHoldRev()
+        held.stopHoldRev()
+
+        lastTick = held.read()
+
+        self.assertIsNone(lastTick.note)
+        self.assertTrue(lastTick.simulated)
+
+
 class StopPreviewsTest(unittest.TestCase):
     def testGoesBackToTheRealProcessesFromEveryPreview(self):
         previewing = sources()

@@ -207,7 +207,9 @@ class MonitorWindow(tk.Tk):
             self._afterId = None
 
         reading = self._sources.read()
-        self._syncProcessWindows(reading.results)
+        if not reading.simulated:
+            # A preview shows only its made-up process: the separate windows keep their place and last count.
+            self._syncProcessWindows(reading.results)
         results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
         self._groupProcesses = [process for process, _ in results]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
