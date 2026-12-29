@@ -8,6 +8,7 @@ from src.notifications.notifiers import notifierFor
 from src.core.process import Process
 from src.core.processLabels import ProcessLabels
 from src.core.designAccess import DesignAccess
+from src.core.detachedWindows import DetachedWindows
 from src.core.gaugeDesign import GaugeDesign
 from src.core.windowContext import WindowContext
 from src.core.zones import Zones
@@ -27,11 +28,8 @@ class ApplicationContext(DesignAccess):
         self._viewStyle = saved.get("viewStyle", self._configManager.viewStyle())
         self._windowGeometry = saved.get("windowGeometry")
         self._processLabels = ProcessLabels.fromDict(saved.get("processLabels"))
-        self._windowContexts: dict[int, WindowContext] = {}
-        self._detachedProcesses: dict[int, Process] = {}
-        self._rememberDetached = saved.get("rememberDetached", True) is not False
-        self._detachedMemory = self._validCounts(saved.get("detachedWindows"))
-        self._memoryRestored = False
+        self._detachedWindows = DetachedWindows(
+            self, saved.get("detachedWindows"), remember=saved.get("rememberDetached", True) is not False)
 
         # A profile is a saved design. Filling it from the environment design backfills anything
         # added after the profile was saved, so older settings files keep loading.
@@ -78,8 +76,8 @@ class ApplicationContext(DesignAccess):
             "activeProfile": self._activeProfile,
             "profiles": self._profiles,
             "processLabels": self._processLabels.toDict(),
-            "detachedWindows": self._detachedMemory,
-            "rememberDetached": self._rememberDetached,
+            "detachedWindows": self._detachedWindows.remembered(),
+            "rememberDetached": self._detachedWindows.remembers(),
         })
 
     # ── Edit session (save/cancel workflow for the settings dialog) ─────────────
@@ -120,13 +118,7 @@ class ApplicationContext(DesignAccess):
     def loadedProcesses(self) -> list[Process]:
         processes = self._processManager.processesNamed(self._configManager.processNames())
         self._processLabels.keepOnly(processes)
-        alivePids = {process.pid for process in processes}
-        self._windowContexts = {pid: window for pid, window in self._windowContexts.items() if pid in alivePids}
-        self._detachedProcesses = {pid: p for pid, p in self._detachedProcesses.items() if pid in alivePids}
-        if not self._memoryRestored:
-            self._memoryRestored = True
-            if self._rememberDetached:
-                self._restoreDetached(processes)
+        self._detachedWindows.keepOnly(processes, self._design)
         return processes
 
     def gdiCountFor(self, process: Process) -> int | None:
@@ -135,58 +127,26 @@ class ApplicationContext(DesignAccess):
     # ── Detached windows ──────────────────────────────────────────────────────
 
     def detach(self, process: Process) -> None:
-        """Takes a process out of the group into a window of its own, with a copy of the current design.
-        The made-up process of the previews stays in the group: it is gone as soon as the preview ends."""
-        if not process.isSimulated() and not self.isDetached(process):
-            self._attachWindow(process)
-            self._rememberDetachedWindows()
+        """Takes a process out of the group into a window of its own, with a copy of the current design."""
+        if self._detachedWindows.detach(process, self._design):
+            self._saveStraightToDisk("detachedWindows", self._detachedWindows.remembered())
 
     def reattach(self, process: Process) -> None:
-        if self.isDetached(process):
-            del self._windowContexts[process.pid]
-            del self._detachedProcesses[process.pid]
-            self._rememberDetachedWindows()
-
-    def _attachWindow(self, process: Process) -> None:
-        self._windowContexts[process.pid] = WindowContext(self, self._design)
-        self._detachedProcesses[process.pid] = process
-
-    def _restoreDetached(self, running: list[Process]) -> None:
-        """PIDs change between runs, so what was remembered is how many instances of each executable
-        had a window of its own: the same number of those running now (lowest PID first) get one."""
-        for executable, count in self._detachedMemory.items():
-            candidates = sorted((p for p in running if p.name == executable), key=lambda p: p.pid)
-            for process in candidates[:count]:
-                self._attachWindow(process)
-
-    def _rememberDetachedWindows(self) -> None:
-        counts: dict[str, int] = {}
-        for process in self._detachedProcesses.values():
-            counts[process.name] = counts.get(process.name, 0) + 1
-        self._detachedMemory = counts
-        self._saveStraightToDisk("detachedWindows", counts)
-
-    @staticmethod
-    def _validCounts(saved) -> dict[str, int]:
-        if not isinstance(saved, dict):
-            return {}
-        return {
-            name: count for name, count in saved.items()
-            if name and isinstance(name, str) and isinstance(count, int) and not isinstance(count, bool) and count > 0
-        }
+        if self._detachedWindows.reattach(process):
+            self._saveStraightToDisk("detachedWindows", self._detachedWindows.remembered())
 
     def rememberDetached(self) -> bool:
-        return self._rememberDetached
+        return self._detachedWindows.remembers()
 
     def setRememberDetached(self, remember: bool) -> None:
-        self._rememberDetached = remember
+        self._detachedWindows.setRemembers(remember)
         self._saveStraightToDisk("rememberDetached", remember)
 
     def isDetached(self, process: Process) -> bool:
-        return process.pid in self._windowContexts
+        return self._detachedWindows.isDetached(process)
 
     def windowContextFor(self, process: Process) -> WindowContext | None:
-        return self._windowContexts.get(process.pid)
+        return self._detachedWindows.windowContextFor(process)
 
     # ── Process names ─────────────────────────────────────────────────────────
 
