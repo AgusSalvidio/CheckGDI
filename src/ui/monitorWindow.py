@@ -8,6 +8,7 @@ from src.ui.settingsDialog import SettingsDialog
 from src.ui.processWindow import ProcessWindow
 from src.ui.renameDialog import RenameDialog
 from src.ui.toolButtons import ToolButtons
+from src.applicationContext import APP_TITLE
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
 from src.core.refreshCycle import RefreshCycle
@@ -39,7 +40,7 @@ class MonitorWindow(tk.Tk):
         self._cardsLayout: tuple | None = None
         self._geometrySaveAfterId: str | None = None
 
-        self.title("GDI Monitor")
+        self.title(APP_TITLE)
         self.attributes("-topmost", True)
         self.resizable(True, True)
         self.minsize(*BARS_VIEW_MINSIZE)
@@ -69,7 +70,7 @@ class MonitorWindow(tk.Tk):
 
         tk.Label(
             self._header,
-            text="GDI Monitor",
+            text=APP_TITLE,
             bg=BG_DARK, fg=FG_HEADER,
             font=("Consolas", 11, "bold"),
             anchor="w", pady=8, padx=12,
