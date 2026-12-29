@@ -1,10 +1,10 @@
 import unittest
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
 
-from src.config.configManager import ConfigManager
 from src.core.zones import Zones
 from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 SAFE, WARN, CRITICAL = "#00aa00", "#aaaa00", "#aa0000"
 ZONES = Zones(2000, 6000, SAFE, WARN, CRITICAL)
@@ -15,13 +15,8 @@ def sectorSpec(sector):
 
 
 def drawn(sector, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    values = {"gaugeStyle": "sectortest", "zones": ZONES, "tickColor": "#101010", **changes}
-    design = ConfigManager(environment={}).gaugeDesign().replacing(**values)
-    with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"sectortest": sectorSpec(sector)}):
-        gaugeWidget.draw(canvas, 400, 400, 0, 10000, design)
-    return canvas
+    design = designTestResource.designWith(**{"zones": ZONES, "tickColor": "#101010", **changes})
+    return gaugeDrawingTestResource.drawnGaugeOfSpec(sectorSpec(sector), design)
 
 
 def polygonColors(canvas):

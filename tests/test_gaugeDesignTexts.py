@@ -1,24 +1,19 @@
 import unittest
-from unittest.mock import MagicMock
 
 from src.config.configManager import ConfigManager
 from src.core.gaugeDesign import GaugeDesign
-from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 CHOSEN = "#123456"
 ALL_STYLES = ("classic", "retro", "veglia", "ferrari", "aston", "jdm", "telemetry", "digital")
 
 
 def drawn(gaugeStyle="classic", count=1234, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=gaugeStyle, **changes)
-    gaugeWidget.draw(canvas, 400, 400, count, 10000, design)
-    return canvas
+    return gaugeDrawingTestResource.drawnGauge(designTestResource.designWith(gaugeStyle=gaugeStyle, **changes), count)
 
 
-def texts(canvas):
-    return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
+texts = gaugeDrawingTestResource.texts
 
 
 def scaleNumbers(canvas):
@@ -30,8 +25,7 @@ def fontOf(canvas, text):
     return next(call.kwargs["font"] for call in canvas.create_text.call_args_list if call.kwargs["text"] == text)
 
 
-def colorsUsed(canvas):
-    return {call.kwargs.get("fill") or call.kwargs.get("outline") for call in canvas.method_calls}
+colorsUsed = gaugeDrawingTestResource.colorsUsed
 
 
 class FontsAndTextsTest(unittest.TestCase):

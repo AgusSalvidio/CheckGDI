@@ -1,9 +1,9 @@
 import unittest
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
 
-from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 RING, CAP, DIAL = "#111111", "#cccccc", "#abcdef"
 SIZE = 400
@@ -11,15 +11,9 @@ FACE = SIZE * 0.47 * gaugeWidget.ANALOG_GAUGE_SPECS["classic"].faceRadiusRatio
 
 
 def drawn(**specChanges):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
     spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], **specChanges)
-    design = ConfigManager(environment={}).gaugeDesign().replacing(
-        gaugeStyle="hubtest", hubRingColor=RING, hubCapColor=CAP, dialColor=DIAL,
-    )
-    with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"hubtest": spec}):
-        gaugeWidget.draw(canvas, SIZE, SIZE, 0, 10000, design)
-    return canvas
+    design = designTestResource.designWith(hubRingColor=RING, hubCapColor=CAP, dialColor=DIAL)
+    return gaugeDrawingTestResource.drawnGaugeOfSpec(spec, design, size=SIZE)
 
 
 def ringWidth(canvas):

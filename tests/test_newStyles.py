@@ -1,9 +1,9 @@
 import math
 import unittest
-from unittest.mock import MagicMock
 
-from src.config.configManager import ConfigManager
 from src.ui import gaugeStyles, gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 
 def luminance(color):
@@ -16,11 +16,9 @@ def specOf(key):
 
 
 def drawnTexts(key, count=4321, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=key, **changes)
-    gaugeWidget.draw(canvas, 360, 360, count, 10000, design)
-    return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
+    design = designTestResource.designWith(gaugeStyle=key, **changes)
+    canvas = gaugeDrawingTestResource.drawnGauge(design, count, size=360)
+    return gaugeDrawingTestResource.texts(canvas)
 
 
 class LabelAndReadoutTest(unittest.TestCase):

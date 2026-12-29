@@ -1,23 +1,19 @@
 import unittest
-from unittest.mock import MagicMock
 
 from src.config.configManager import ConfigManager
 from src.ui import cards
 from src.ui.palette import BG_CARD, FG_HEADER, FG_MUTED, BAR_BG
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 FILL = "#00aa00"
 
 
-def design(**changes):
-    return ConfigManager(environment={}).gaugeDesign().replacing(**changes)
-
-
 def drawnBar(showPercentage=True, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
+    canvas = gaugeDrawingTestResource.canvas()
     canvas.winfo_width.return_value = 200
     canvas.winfo_height.return_value = 16
-    cards.drawBar(canvas, 0.5, FILL, showPercentage, cards.CardColors.of(design(**changes)))
+    cards.drawBar(canvas, 0.5, FILL, showPercentage, cards.CardColors.of(designTestResource.designWith(**changes)))
     return canvas
 
 
@@ -31,13 +27,13 @@ def textColors(canvas):
 
 class CardColorsTest(unittest.TestCase):
     def testTheCardKeepsTheCurrentLookByDefault(self):
-        colors = cards.CardColors.of(design())
+        colors = cards.CardColors.of(designTestResource.defaultDesign())
 
         self.assertEqual((BG_CARD, FG_HEADER, FG_MUTED, BAR_BG), (colors.card, colors.text, colors.muted, colors.track))
         self.assertEqual("Consolas", colors.font)
 
     def testEveryColorAndTheFontCanBeChanged(self):
-        colors = cards.CardColors.of(design(
+        colors = cards.CardColors.of(designTestResource.designWith(
             cardColor="#010101", cardTextColor="#020202", cardMutedColor="#030303", barTrackColor="#040404",
             cardFontFamily="Impact",
         ))

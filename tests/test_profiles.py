@@ -1,9 +1,9 @@
 import unittest
 
-from src.config.configManager import ConfigManager
 from src.core.profiles import Profiles
+from tests.testResources.designTestResource import designTestResource
 
-DEFAULT = ConfigManager(environment={}).gaugeDesign()
+DEFAULT = designTestResource.defaultDesign()
 RETRO, ASTON = DEFAULT.replacing(gaugeStyle="retro"), DEFAULT.replacing(gaugeStyle="aston")
 
 

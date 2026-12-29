@@ -1,15 +1,14 @@
 import unittest
-from unittest.mock import MagicMock
 
 from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 
 def drawingOf(gaugeStyle, needleStyle):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=gaugeStyle, needleStyle=needleStyle)
-    gaugeWidget.draw(canvas, 400, 400, 6500, 10000, design)
+    design = designTestResource.designWith(gaugeStyle=gaugeStyle, needleStyle=needleStyle)
+    canvas = gaugeDrawingTestResource.drawnGauge(design, 6500)
     return [call for call in canvas.method_calls if call[0].startswith("create_")]
 
 

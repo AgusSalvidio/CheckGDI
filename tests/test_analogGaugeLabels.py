@@ -1,18 +1,15 @@
 import unittest
-from unittest.mock import MagicMock
 
-from src.config.configManager import ConfigManager
 from src.ui import gaugeStyles, gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 UNIT_WORDS = ("gdi", "rpm", "r/min", "1/min")
 
 
 def drawnTexts(gaugeStyle):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=gaugeStyle)
-    gaugeWidget.draw(canvas, 400, 400, 1234, 10000, design)
-    return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
+    canvas = gaugeDrawingTestResource.drawnGauge(designTestResource.designWith(gaugeStyle=gaugeStyle), 1234)
+    return gaugeDrawingTestResource.texts(canvas)
 
 
 class AnalogGaugeLabelsTest(unittest.TestCase):

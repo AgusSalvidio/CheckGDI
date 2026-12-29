@@ -1,9 +1,8 @@
 import unittest
-from unittest.mock import MagicMock
 
-from src.config.configManager import ConfigManager
-from src.ui import gaugeWidget
 from src.ui.palette import GAUGE_BEZEL_OUTER, GAUGE_BEZEL_INNER, GAUGE_TICK
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 LIGHT = "#112233"
 DARK = "#445566"
@@ -11,15 +10,10 @@ TICK = "#778899"
 
 
 def drawn(**changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(**changes)
-    gaugeWidget.draw(canvas, 400, 400, 0, 10000, design)
-    return canvas
+    return gaugeDrawingTestResource.drawnGauge(designTestResource.designWith(**changes))
 
 
-def colorsUsed(canvas):
-    return {call.kwargs.get("fill") or call.kwargs.get("outline") for call in canvas.method_calls}
+colorsUsed = gaugeDrawingTestResource.colorsUsed
 
 
 class GaugeDesignColorsTest(unittest.TestCase):
