@@ -74,6 +74,7 @@ class ApplicationContext(DesignAccess):
             return
         self._settingsStore.save({
             "viewStyle": self._viewStyle,
+            "windowGeometry": self._windowGeometry,
             "activeProfile": self._activeProfile,
             "profiles": self._profiles,
             "processLabels": self._processLabels.toDict(),
