@@ -5,7 +5,7 @@ from src.ui.palette import (
     GAUGE_HUB, GAUGE_HUB_RING, GAUGE_NEEDLE_TAIL, GAUGE_RETRO_TICK,
     GAUGE_JDM_BAR_UNLIT, GAUGE_JDM_BAR_LIT, GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON,
     GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
-    GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
+    GAUGE_DIGITAL_RING, GAUGE_DIGITAL_TRACK,
 )
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
@@ -86,14 +86,15 @@ class FlatPartsTest(unittest.TestCase):
         self.assertNotIn(GAUGE_TELEMETRY_BAR_MID, colors)
         self.assertNotIn(GAUGE_TELEMETRY_BAR_HIGH, colors)
 
-    def testDigitalTrackAndLabelUseTheDesign(self):
-        defaults = colorsUsed(drawn("digital", 1000))
-        self.assertTrue({GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL} <= defaults)
-        colors = colorsUsed(drawn("digital", 1000, unlitColor="#111111", labelColor="#222222"))
+    def testDigitalRingTrackAndLabelUseTheDesign(self):
+        self.assertTrue({GAUGE_DIGITAL_RING, GAUGE_DIGITAL_TRACK} <= colorsUsed(drawn("digital", 1000)))
+        colors = colorsUsed(drawn(
+            "digital", 1000, unlitColor="#111111", labelColor="#222222", bezelLightColor="#333333",
+        ))
 
-        self.assertTrue({"#111111", "#222222"} <= colors)
+        self.assertTrue({"#111111", "#222222", "#333333"} <= colors)
+        self.assertNotIn(GAUGE_DIGITAL_RING, colors)
         self.assertNotIn(GAUGE_DIGITAL_TRACK, colors)
-        self.assertNotIn(GAUGE_DIGITAL_LABEL, colors)
 
 
 class EnvironmentPartsTest(unittest.TestCase):

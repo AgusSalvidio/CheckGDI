@@ -1,29 +1,44 @@
-"""The list of gauge styles: the one place that says which exist, how the dialog names them and what
-shape they have. How each is drawn lives in gaugeWidget."""
+"""The gauge styles there are. Each one is an object that knows its name, its own colors and how to draw itself."""
 
-from dataclasses import dataclass
+from src.core.gaugeDesign import GaugeDesign
+from src.ui.gauges.analogGauge import AnalogGauge
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
+from src.ui.gauges.digitalGauge import DigitalGauge
+from src.ui.gauges.gaugeStyle import GaugeStyle
+from src.ui.gauges.grandPrixGauge import GrandPrixGauge
+from src.ui.gauges.jdmGauge import JdmGauge
+from src.ui.gauges.look import Look
+from src.ui.gauges.telemetryGauge import TelemetryGauge
 
 
-@dataclass(frozen=True)
-class GaugeStyle:
-    key: str
-    label: str
-    shape: str  # "analog" (a dial with a needle), "bar" (a wide band) or "ring" (a progress arc)
+def _analog(key: str, label: str) -> AnalogGauge:
+    return AnalogGauge(key, label, ANALOG_GAUGE_SPECS[key])
 
 
-GAUGE_STYLES = (
-    GaugeStyle("classic", "Classic", "analog"),
-    GaugeStyle("retro", "Retro", "analog"),
-    GaugeStyle("veglia", "Veglia", "analog"),
-    GaugeStyle("ferrari", "Italian", "analog"),
-    GaugeStyle("aston", "British", "analog"),
-    GaugeStyle("american", "American", "analog"),
-    GaugeStyle("amber", "Amber", "analog"),
-    GaugeStyle("german", "German", "analog"),
-    GaugeStyle("jdm", "JDM", "bar"),
-    GaugeStyle("telemetry", "Telemetry", "bar"),
-    GaugeStyle("digital", "Digital", "ring"),
+GAUGE_STYLES: tuple[GaugeStyle, ...] = (
+    _analog("classic", "Classic"),
+    _analog("retro", "Retro"),
+    _analog("veglia", "Veglia"),
+    _analog("ferrari", "Italian"),
+    _analog("aston", "British"),
+    _analog("american", "American"),
+    _analog("amber", "Amber"),
+    _analog("german", "German"),
+    JdmGauge(),
+    TelemetryGauge(),
+    DigitalGauge(),
+    GrandPrixGauge(),
 )
+
+
+def styleOf(key: str) -> GaugeStyle:
+    """The style with that key; an unknown one draws as the classic dial."""
+    return next((style for style in GAUGE_STYLES if style.key == key), GAUGE_STYLES[0])
+
+
+def lookOf(design: GaugeDesign) -> Look:
+    """The design as its own gauge style shows it."""
+    return Look(design, styleOf(design.gaugeStyle))
 
 
 def choices() -> tuple[tuple[str, str], ...]:
@@ -31,11 +46,6 @@ def choices() -> tuple[tuple[str, str], ...]:
     return tuple((style.key, style.label) for style in GAUGE_STYLES)
 
 
-def isAnalog(key: str) -> bool:
-    """A dial with a needle. An unknown key counts as analog too, because it is drawn as the classic dial."""
-    return not any(style.key == key and style.shape != "analog" for style in GAUGE_STYLES)
-
-
 def isRectangular(key: str) -> bool:
     """Wide bands, as opposed to circular dials: the window must not force them into a square."""
-    return any(style.key == key and style.shape == "bar" for style in GAUGE_STYLES)
+    return styleOf(key).isRectangular

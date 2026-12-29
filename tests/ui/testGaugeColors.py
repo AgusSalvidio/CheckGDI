@@ -35,6 +35,11 @@ class ResolvedColorTest(unittest.TestCase):
         )
         self.assertEqual("#123456", gaugeColors.resolvedColor(applicationContextTestResource.contextStyled("classic", accentColor="#123456"), "accentColor"))
 
+    def testTheLabelFollowsTheNumbersUnlessChosen(self):
+        context = applicationContextTestResource.contextStyled("classic", numberColor="#123456")
+
+        self.assertEqual("#123456", gaugeColors.resolvedColor(context, "labelColor"))
+
     def testTheBarCardsDefaultsAreTheOnesTheyAreDrawnWith(self):
         self.assertEqual("#181825", gaugeColors.resolvedColor(applicationContextTestResource.contextStyled("classic"), "cardColor"))
 

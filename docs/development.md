@@ -101,14 +101,31 @@ src/
     processWindow.py        A separate window for a single process
     windowSizes.py          The smallest size of each view, for both windows
     cards.py                Bar and gauge cards
-    gaugeWidget.py          Drawing of every gauge style and needle
-    gaugeStyles.py          The gauge styles there are, and their names
-    needleStyles.py         The needle styles there are, and their names
+    gaugeWidget.py          Draws the gauge of a design on a canvas
+    gaugeStyles.py          The gauge styles there are
+    needleStyles.py         The needle styles, each one an object that draws itself
+    gauges/
+      gaugeStyle.py         What every gauge style is, and the band and round ones
+      analogGauge.py        The round dials with a bezel, drawn from a spec
+      analogSpecs.py        The spec of each of those dials
+      jdmGauge.py           One file for each of the other styles
+      telemetryGauge.py
+      digitalGauge.py
+      grandPrixGauge.py
+      look.py               A design seen by a style: resolves its "auto" values
+      dialScale.py          The angle and position of each value on a round dial
+      drawing.py            Small helpers: points, color blends, scale numbers
     reusingCanvas.py        Redraws reusing text items (slow on Linux)
-    gaugeColors.py          Resolves "auto" colors and fonts to the style's defaults
-    settingsDialog.py       The Settings window and its tabs
+    gaugeColors.py          The color each Settings swatch shows
+    settingsDialog.py       The Settings window: navigation, Save and Cancel
+    settings/
+      settingsTab.py        What every tab is, and the rows that edit a design
+      designTabs.py         Design, Needle, Zones, Scale & text, Bars & LEDs, Cards
+      viewTab.py            One file for each of the other tabs
+      profilesTab.py
+      testingTab.py
     renameDialog.py         The process names window
-    widgets.py              Reusable form rows: color pickers, dropdowns, sliders
+    widgets.py              Themed buttons, fields, dropdowns and form rows
     toolButtons.py          The ⚙ and ✎ buttons
     palette.py              Base colors of the UI
 tests/                      unittest suite, in folders that follow src/
@@ -128,8 +145,17 @@ assets/                     Logo
   on Windows and the stand-ins anywhere else, and the Win32 modules are imported
   only where they are used, so every module loads on any OS.
 - **Designs** are immutable `GaugeDesign` values. A value of `"auto"` means "the
-  style's own default", resolved at draw time by `gaugeColors`. Changing a
-  setting replaces the design with a new one (`design.replacing(...)`).
+  style's own default", resolved by `Look` both when drawing and for the
+  swatches of the Settings window. Changing a setting replaces the design with a
+  new one (`design.replacing(...)`).
+- **Gauge styles** are objects that know their name, their own colors and how to
+  draw themselves. To add a round dial with a bezel, add its spec to
+  `analogSpecs.py`; for anything else, write a subclass of `RoundGauge` or
+  `BandGauge`. Either way, list it in `GAUGE_STYLES`. Needles work the same way,
+  in `needleStyles.py`.
+- **Settings tabs** are objects too: a `SettingsTab` knows its name, whether it
+  only applies to the gauge view, and which controls it shows. To add one, write
+  a subclass and list it in `SettingsDialog`.
 - **Profiles** are named designs stored in `.gdi_monitor_settings.json`; the
   active one gives the design in use, and there is always one. A profile saved
   by an older version is filled in from the `.env` design, so new settings never

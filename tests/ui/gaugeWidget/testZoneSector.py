@@ -2,7 +2,7 @@ import unittest
 from dataclasses import replace
 
 from src.core.zones import Zones
-from src.ui import gaugeWidget
+from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
@@ -11,7 +11,7 @@ ZONES = Zones(2000, 6000, SAFE, WARN, CRITICAL)
 
 
 def sectorSpec(sector):
-    return replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], zoneSector=sector)
+    return replace(ANALOG_GAUGE_SPECS["classic"], zoneSector=sector)
 
 
 def drawn(sector, **changes):

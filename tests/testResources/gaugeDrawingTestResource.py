@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from src.core.gaugeDesign import GaugeDesign
 from src.ui import gaugeStyles, gaugeWidget
+from src.ui.gauges.analogGauge import AnalogGauge
 from tests.testResources.designTestResource import designTestResource
 
 # The key a gauge style made for a test is registered under while it draws.
@@ -33,7 +34,8 @@ class GaugeDrawingTestResource:
 
     def drawnGaugeOfSpec(self, spec, design: GaugeDesign, count: int = 0, size: int = 400) -> MagicMock:
         """Like drawnGauge, in a gauge style made for the test from the spec."""
-        with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {TEST_STYLE: spec}):
+        styles = (*gaugeStyles.GAUGE_STYLES, AnalogGauge(TEST_STYLE, "Test", spec))
+        with patch.object(gaugeStyles, "GAUGE_STYLES", styles):
             return self.drawnGauge(design.replacing(gaugeStyle=TEST_STYLE), count, size=size)
 
     def needleDrawing(self, gaugeStyle: str, needleStyle: str) -> list:
