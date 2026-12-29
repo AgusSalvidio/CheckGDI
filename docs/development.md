@@ -117,9 +117,15 @@ src/
       drawing.py            Small helpers: points, color blends, scale numbers
     reusingCanvas.py        Redraws reusing text items (slow on Linux)
     gaugeColors.py          The color each Settings swatch shows
-    settingsDialog.py       The Settings window and its tabs
+    settingsDialog.py       The Settings window: navigation, Save and Cancel
+    settings/
+      settingsTab.py        What every tab is, and the rows that edit a design
+      designTabs.py         Design, Needle, Zones, Scale & text, Bars & LEDs, Cards
+      viewTab.py            One file for each of the other tabs
+      profilesTab.py
+      testingTab.py
     renameDialog.py         The process names window
-    widgets.py              Reusable form rows: color pickers, dropdowns, sliders
+    widgets.py              Themed buttons, fields, dropdowns and form rows
     toolButtons.py          The ⚙ and ✎ buttons
     palette.py              Base colors of the UI
 tests/                      unittest suite, in folders that follow src/
@@ -147,6 +153,9 @@ assets/                     Logo
   `analogSpecs.py`; for anything else, write a subclass of `RoundGauge` or
   `BandGauge`. Either way, list it in `GAUGE_STYLES`. Needles work the same way,
   in `needleStyles.py`.
+- **Settings tabs** are objects too: a `SettingsTab` knows its name, whether it
+  only applies to the gauge view, and which controls it shows. To add one, write
+  a subclass and list it in `SettingsDialog`.
 - **Profiles** are named designs stored in `.gdi_monitor_settings.json`; the
   active one gives the design in use, and there is always one. A profile saved
   by an older version is filled in from the `.env` design, so new settings never
