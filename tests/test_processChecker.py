@@ -21,9 +21,10 @@ class FakeClock:
 class FakeContext:
     """Stands in for the application context: the edge to the processes, the .env and the notifier."""
 
-    def __init__(self, countsByPid, notificationsEnabled=True):
+    def __init__(self, countsByPid, notificationsEnabled=True, namesByPid=None):
         self.countsByPid = countsByPid
         self.notificationsEnabled = notificationsEnabled
+        self.namesByPid = namesByPid or {}
         self.published = []
 
     def loadedProcesses(self):
@@ -31,6 +32,9 @@ class FakeContext:
 
     def gdiCountFor(self, process):
         return self.countsByPid[process.pid]
+
+    def displayNameFor(self, process):
+        return self.namesByPid.get(process.pid) or process.displayName()
 
     def notificationEnabled(self):
         return self.notificationsEnabled
@@ -88,6 +92,15 @@ class ProcessCheckerTest(unittest.TestCase):
         message = context.published[0].message
         self.assertIn("PID 10", message)
         self.assertIn("350", message)
+
+    def testNotificationUsesTheNameTheUserGaveTheProcess(self):
+        context = FakeContext({10: 350, 20: 350}, namesByPid={10: "Caja 1"})
+
+        self.checkerFor(context).checkAll()
+
+        named, unnamed = (event.message for event in context.published)
+        self.assertTrue(named.startswith("Caja 1 (PID 10)"), named)
+        self.assertTrue(unnamed.startswith("abt.exe (PID 20)"), unnamed)
 
     def testDoesNotNotifyAgainWhileCoolingDown(self):
         context = FakeContext({10: 350})

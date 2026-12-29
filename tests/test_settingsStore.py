@@ -41,6 +41,16 @@ class SettingsStoreTest(unittest.TestCase):
 
         self.assertEqual({"viewStyle": "gauge"}, store.load())
 
+    def testASaveThatFailsHalfWayKeepsWhatWasSavedBefore(self):
+        store = SettingsStore(self.path)
+        store.save({"viewStyle": "gauge", "profiles": {"Night": {}}})
+
+        with self.assertRaises(TypeError):
+            store.save({"viewStyle": "bars", "profiles": object()})
+
+        self.assertEqual({"viewStyle": "gauge", "profiles": {"Night": {}}}, store.load())
+        self.assertEqual(["settings.json"], os.listdir(self._directory.name))
+
     def testSavingToAnUnwritablePathDoesNotRaise(self):
         missingDirectory = os.path.join(self._directory.name, "missing", "settings.json")
 

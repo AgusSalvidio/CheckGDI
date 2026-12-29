@@ -17,7 +17,6 @@ GAUGE_STYLES = (
     GaugeStyle("veglia", "Veglia", "analog"),
     GaugeStyle("ferrari", "Italian", "analog"),
     GaugeStyle("aston", "British", "analog"),
-    GaugeStyle("compact", "Compact", "analog"),
     GaugeStyle("american", "American", "analog"),
     GaugeStyle("amber", "Amber", "analog"),
     GaugeStyle("german", "German", "analog"),

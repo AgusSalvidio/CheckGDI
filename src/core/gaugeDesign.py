@@ -8,14 +8,6 @@ NEEDLE_THICKNESS_MAX = 3.0
 # The design elements that can be shown or hidden.
 SWITCHES = ("showTicks", "showNumbers", "showLabel", "showReadout", "showZoneSector", "showGlow")
 
-MAJOR_STEPS_MIN = 2
-MAJOR_STEPS_MAX = 20
-
-
-def clampedMajorSteps(steps: int) -> int:
-    """0 means "the style's own"; anything else stays within what a dial can draw."""
-    return 0 if steps == 0 else max(MAJOR_STEPS_MIN, min(steps, MAJOR_STEPS_MAX))
-
 
 @dataclass(frozen=True)
 class GaugeDesign:
@@ -49,7 +41,6 @@ class GaugeDesign:
     gradientHighColor: str = "auto"
     labelFontFamily: str = "auto"
     labelText: str = "auto"
-    majorSteps: int = 0
     showTicks: bool = True
     showNumbers: bool = True
     showLabel: bool = True
@@ -78,7 +69,6 @@ class GaugeDesign:
         values = {field.name: saved.get(field.name, getattr(default, field.name)) for field in fields(cls)}
         values["zones"] = Zones.fromDict(saved.get("zones", {}), default.zones)
         values["needleThickness"] = float(values["needleThickness"])
-        values["majorSteps"] = clampedMajorSteps(int(values["majorSteps"]))
         for switch in SWITCHES:
             values[switch] = bool(values[switch])
         return cls(**values)

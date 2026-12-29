@@ -16,11 +16,14 @@ DEMO_NOTE = "test mode · simulated values"
 
 @dataclass(frozen=True)
 class Reading:
-    """What to show now, why (`note` is None for real readings) and when to read again (None = never)."""
+    """What to show now, why (`note` is None for real readings) and when to read again (None = never).
+    `simulated` says whether these results come from a preview, even when the note already describes the
+    real readings that follow (the last tick of a held rev)."""
 
     results: list[tuple[Process, int]]
     note: str | None
     intervalMs: int | None
+    simulated: bool
 
 
 class ResultSources:
@@ -43,14 +46,15 @@ class ResultSources:
     def read(self) -> Reading:
         """Takes the next reading. The note and interval describe the source in force afterwards,
         because a held rev ends on its own in the middle of a read."""
+        simulated = self._holdActive or self._fixedActive or self._demoActive
         results = self._results()
         if self._holdActive:
-            return Reading(results, HOLD_NOTE, HOLD_INTERVAL_MS)
+            return Reading(results, HOLD_NOTE, HOLD_INTERVAL_MS, simulated)
         if self._fixedActive:
-            return Reading(results, FIXED_NOTE, None)
+            return Reading(results, FIXED_NOTE, None, simulated)
         if self._demoActive:
-            return Reading(results, DEMO_NOTE, DEMO_INTERVAL_MS)
-        return Reading(results, None, self._pollIntervalMs())
+            return Reading(results, DEMO_NOTE, DEMO_INTERVAL_MS, simulated)
+        return Reading(results, None, self._pollIntervalMs(), simulated)
 
     def _results(self) -> list[tuple[Process, int]]:
         if self._holdActive:
@@ -112,3 +116,10 @@ class ResultSources:
 
     def fixed(self) -> tuple[bool, int]:
         return self._fixedActive, self._fixedValue
+
+    def stopPreviews(self) -> None:
+        """Back to the real processes. The fixed value is kept for the next time it is turned on."""
+        self.setDemo(False)
+        self._holdActive = False
+        self._holdPressed = False
+        self._fixedActive = False

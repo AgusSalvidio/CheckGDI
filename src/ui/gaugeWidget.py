@@ -15,9 +15,6 @@ from src.ui.palette import (
     GAUGE_TELEMETRY_BG, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
     GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON, GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_NUMBER,
     GAUGE_DIGITAL_BG, GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
-    GAUGE_COMPACT_FACE, GAUGE_COMPACT_BEZEL_LIGHT, GAUGE_COMPACT_BEZEL_DARK, GAUGE_COMPACT_TICK,
-    GAUGE_COMPACT_NUMBER, GAUGE_COMPACT_NEEDLE, GAUGE_COMPACT_GLOW, GAUGE_COMPACT_HUB,
-    GAUGE_COMPACT_HUB_RING, GAUGE_COMPACT_MAJOR_TICK,
     GAUGE_AMERICAN_FACE, GAUGE_AMERICAN_BEZEL_LIGHT, GAUGE_AMERICAN_BEZEL_DARK, GAUGE_AMERICAN_TICK,
     GAUGE_AMERICAN_NUMBER, GAUGE_AMERICAN_NEEDLE, GAUGE_AMERICAN_HUB,
     GAUGE_AMBER_FACE, GAUGE_AMBER_BEZEL_LIGHT, GAUGE_AMBER_BEZEL_DARK, GAUGE_AMBER_TICK,
@@ -36,8 +33,7 @@ ANGLE_START = 135.0
 ANGLE_SWEEP = 270.0
 
 GLOW_RINGS = 16
-DEFAULT_MAJOR_STEPS = 10
-JDM_MAJOR_STEPS = 9
+MAJOR_STEPS = 10
 
 
 # ── Geometry helpers ─────────────────────────────────────────────────────────────
@@ -49,6 +45,12 @@ def _point(cx: float, cy: float, radius: float, angleDeg: float) -> tuple[float,
 
 def _angleFor(pct: float, angleStart: float = ANGLE_START, angleSweep: float = ANGLE_SWEEP) -> float:
     return angleStart + max(0.0, min(pct, 1.0)) * angleSweep
+
+
+def _scaleNumber(gdiMax: int, step: int, steps: int) -> str:
+    """The number of a major tick, in thousands: whole when it is, with one decimal when not (1.4, 0.5)."""
+    text = f"{gdiMax * step / steps / 1000:.1f}"
+    return text.removesuffix(".0")
 
 
 def _hexToRgb(color: str) -> tuple[int, int, int]:
@@ -88,33 +90,19 @@ def _drawMetalBezel(canvas: tk.Canvas, shape: "DialShape", outerRadius: float, i
 
 
 
-def _drawHub(canvas: tk.Canvas, cx: float, cy: float, hubRadius: float, style: str,
+def _drawHub(canvas: tk.Canvas, cx: float, cy: float, hubRadius: float,
               ringColor: str, capColor: str, slotColor: str) -> None:
-    """A ring with a cap in the middle: a flat screw head with a slot ("screw"), or a shaded metal dome ("dome")."""
+    """A ring with a flat screw head in the middle, with a slot across it."""
     canvas.create_oval(
         cx - hubRadius, cy - hubRadius, cx + hubRadius, cy + hubRadius,
         fill=ringColor, outline="",
     )
-    if style == "dome":
-        _drawDomeCap(canvas, cx, cy, hubRadius * 0.62, capColor)
-        return
     screwRadius = hubRadius * 0.55
     canvas.create_oval(
         cx - screwRadius, cy - screwRadius, cx + screwRadius, cy + screwRadius,
         fill=capColor, outline="",
     )
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
-
-
-def _drawDomeCap(canvas: tk.Canvas, cx: float, cy: float, radius: float, color: str, discs: int = 7) -> None:
-    """Shrinking discs from a shaded edge to the cap color, each a little higher and to the left, so the
-    light seems to hit a dome from the top-left."""
-    shade = _blendRgb(color, "#000000", 0.55)
-    for i in range(discs):
-        t = i / (discs - 1)
-        r = radius * (1 - 0.6 * t)
-        x, y = cx - radius * 0.22 * t, cy - radius * 0.22 * t
-        canvas.create_oval(x - r, y - r, x + r, y + r, fill=_blendRgb(shade, color, t), outline="")
 
 
 class DialShape:
@@ -188,7 +176,7 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
                            angleStart: float = ANGLE_START, angleSweep: float = ANGLE_SWEEP,
                            tintByZone: bool = True, majorTickColor: str = "") -> None:
     zones, zoneMode = design.zones, design.zoneMode
-    steps = design.majorSteps or DEFAULT_MAJOR_STEPS
+    steps = MAJOR_STEPS
     minorDivisions = 10  # each minor tick is 1/10th of a major step (100 GDIs when major = 1000)
     majorWidth = 2 if thin else 3
     for step in range(steps + 1):
@@ -204,7 +192,7 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
         if design.showNumbers:
             labelPoint = _point(cx, cy, faceRadius * 0.75, angle)
             canvas.create_text(
-                *labelPoint, text=str(tick // 1000),
+                *labelPoint, text=_scaleNumber(gdiMax, step, steps),
                 fill=numberColor, font=(fontFamily, max(int(faceRadius * 0.15), 8), "bold"), anchor="center",
             )
 
@@ -371,9 +359,7 @@ class AnalogGaugeSpec:
     # drawn under it, and the bezel runs along it. None = a whole round dial.
     faceCut: float | None = None
     readoutYRatio: float = 0.45  # vertical position of the readout, as a ratio of the face radius below the center
-    majorTickColor: str | None = None  # None = the same as the other ticks
     hubRadiusRatio: float = 0.1  # radius of the needle hub, as a ratio of the face radius
-    hubStyle: str = "screw"  # "screw" (flat cap with a slot) or "dome" (shaded metal dome)
     needleStyle: str = "classic"  # the needle drawn while the design's needle style is "auto"
 
 
@@ -423,21 +409,6 @@ ANALOG_GAUGE_SPECS: dict[str, AnalogGaugeSpec] = {
         labelText="X1000", labelYRatio=0.28, labelFontRatio=0.065, numberFontRatio=0.12,
         # Reference dial sweeps counter-clockwise (numbers increase to the left of the gap).
         angleStart=135.0, angleSweep=-270.0,
-    ),
-    "compact": AnalogGaugeSpec(
-        bezelLight=GAUGE_COMPACT_BEZEL_LIGHT, bezelDark=GAUGE_COMPACT_BEZEL_DARK, bezelRings=16,
-        faceRadiusRatio=0.9, faceColor=GAUGE_COMPACT_FACE, innerRingColor=None,
-        tickColor=GAUGE_COMPACT_TICK, numberColor=GAUGE_COMPACT_NUMBER, fontFamily="Bahnschrift", thinTicks=False,
-        needleColor=GAUGE_COMPACT_NEEDLE, needleTailColor=GAUGE_COMPACT_NEEDLE, needleLengthRatio=0.98,
-        hubRingColor=GAUGE_COMPACT_HUB_RING, hubCapColor=GAUGE_COMPACT_HUB,
-        labelText=THOUSANDS_LABEL, labelYRatio=0.6, labelFontRatio=0.07, numberFontRatio=0.11,
-        # Wide scale that starts just under the horizontal on the left and ends the same way on the right.
-        angleStart=170.0, angleSweep=200.0,
-        glowColor=GAUGE_COMPACT_GLOW, glowRadiusRatio=0.55,
-        # Red ticks with white major ones, a red bar on the rim over the red zone, and a big domed hub.
-        majorTickColor=GAUGE_COMPACT_MAJOR_TICK, zoneSector=(0.93, 1.0), hubRadiusRatio=0.17, hubStyle="dome",
-        # Cut low enough for the count to fit between the hub and the cut, under the label.
-        faceCut=0.42, readoutYRatio=0.3,
     ),
     "american": AnalogGaugeSpec(
         bezelLight=GAUGE_AMERICAN_BEZEL_LIGHT, bezelDark=GAUGE_AMERICAN_BEZEL_DARK, bezelRings=14,
@@ -514,11 +485,6 @@ def styleDefault(gaugeStyle: str, field: str) -> str:
     return getattr(spec, _ANALOG_DEFAULT_ATTRIBUTES.get(field, "tickColor")) or spec.tickColor
 
 
-def ownMajorTickColor(gaugeStyle: str) -> str | None:
-    """The color a style gives its major ticks, or None when they take the tick color."""
-    return _analogSpec(gaugeStyle).majorTickColor if gaugeStyles.isAnalog(gaugeStyle) else None
-
-
 def defaultFontFamily(gaugeStyle: str) -> str:
     return _analogSpec(gaugeStyle).fontFamily if gaugeStyles.isAnalog(gaugeStyle) else "Consolas"
 
@@ -549,11 +515,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         _drawGlow(canvas, shape, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
     innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
     if innerRingColor:
-        innerRing = faceRadius * 0.97
-        canvas.create_oval(
-            cx - innerRing, cy - innerRing, cx + innerRing, cy + innerRing,
-            outline=innerRingColor, width=1,
-        )
+        shape.draw(canvas, faceRadius * 0.97, outline=innerRingColor, width=1)
 
     effectiveNeedle = resolved(design.needleColor, spec.needleColor)
     effectiveAccent = resolved(design.accentColor, effectiveNeedle)
@@ -569,7 +531,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         canvas, cx, cy, faceRadius, gdiMax, effectiveTick, effectiveNumber,
         effectiveFont, design, thin=spec.thinTicks, accentColor=effectiveAccent,
         angleStart=spec.angleStart, angleSweep=spec.angleSweep, tintByZone=not sectorShown,
-        majorTickColor=resolved(design.majorTickColor, spec.majorTickColor or effectiveTick),
+        majorTickColor=resolved(design.majorTickColor, effectiveTick),
     )
 
     if design.showLabel:
@@ -597,7 +559,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         effectiveAccent, effectiveNumber, design.needleThickness,
     )
     _drawHub(
-        canvas, cx, cy, faceRadius * spec.hubRadiusRatio, spec.hubStyle,
+        canvas, cx, cy, faceRadius * spec.hubRadiusRatio,
         resolved(design.hubRingColor, spec.hubRingColor), resolved(design.hubCapColor, spec.hubCapColor), effectiveDial,
     )
 
@@ -643,13 +605,13 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
         canvas.create_rectangle(segLeft + gap, barTop, segRight - gap, barBottom, fill=color, outline="")
 
     if design.showNumbers:
-        steps = design.majorSteps or JDM_MAJOR_STEPS
+        steps = MAJOR_STEPS
         labelY = barBottom + halfHeight * 0.12
         for step in range(steps + 1):
             tick = gdiMax * step // steps
             labelX = barLeft + tick / gdiMax * barWidthTotal
             canvas.create_text(
-                labelX, labelY, text=str(tick // 1000), fill=effectiveNumber,
+                labelX, labelY, text=_scaleNumber(gdiMax, step, steps), fill=effectiveNumber,
                 font=(effectiveFont, max(int(scale * 0.16), 8), "bold"), anchor="n",
             )
 

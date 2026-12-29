@@ -6,7 +6,6 @@ orchestration, not the whole settings-UI tree."""
 import tkinter as tk
 from typing import Callable
 
-from src.core.gaugeDesign import clampedMajorSteps, MAJOR_STEPS_MAX
 from src.ui.palette import BG_DARK, BG_CARD, BAR_BG, FG_HEADER, FG_MUTED, COLOR_RED
 from src.ui.widgets import (
     addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow, addNumberRow, addTextRow, addCheckRow,
@@ -75,13 +74,20 @@ class SettingsDialog:
 
     def _commit(self) -> None:
         self._context.commitEditSession()
+        self._stopPreviews()
         self._onChange()
         self._closeWindow()
 
     def _cancel(self) -> None:
         self._context.cancelEditSession()
+        self._stopPreviews()
         self._onChange()
         self._closeWindow()
+
+    def _stopPreviews(self) -> None:
+        # A preview left on would keep showing made-up numbers, with no notifications, after the dialog closes.
+        if self._previews is not None:
+            self._previews.stopPreviews()
 
     def _closeWindow(self) -> None:
         if self.isOpen():
@@ -324,11 +330,6 @@ class SettingsDialog:
         addTextRow(parent, "Label text", labelTextForEditing, setLabelText, self._onChange)
         self._fontRow(parent, "Label font", "labelFontFamily")
         self._colorRow(parent, "Label color", "labelColor")
-        addNumberRow(
-            parent, "Steps (0=auto)", lambda: context.design().majorSteps,
-            lambda value: self._setDesignValue("majorSteps", clampedMajorSteps(value)), self._onChange,
-            0, MAJOR_STEPS_MAX,
-        )
         for title, field in (
             ("Show ticks", "showTicks"), ("Show numbers", "showNumbers"),
             ("Show label", "showLabel"), ("Show readout", "showReadout"),

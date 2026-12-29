@@ -11,7 +11,9 @@ class ProcessManager:
         results = []
         for proc in psutil.process_iter(["pid", "name", "exe"]):
             try:
-                if any(n.lower() in proc.info["name"].lower() for n in names):
+                # Some processes (system ones, or one that is going away) come without a name.
+                name = proc.info["name"] or ""
+                if any(n.lower() in name.lower() for n in names):
                     exe = proc.info.get("exe")
                     results.append(
                         Process.composedOf(

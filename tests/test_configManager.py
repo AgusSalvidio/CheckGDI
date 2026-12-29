@@ -23,6 +23,27 @@ class ConfigManagerTest(unittest.TestCase):
         self.assertEqual(8000, config.gdiWarnThreshold())
         self.assertEqual(9000, config.gdiCriticalThreshold())
 
+    def testANumberThatIsNotANumberFallsBackToItsDefault(self):
+        config = self.configuredWith(
+            POLL_INTERVAL="10s", GDI_MAX="ten", GDI_WARN_THRESHOLD="", NOTIFICATION_COOLDOWN="1.5",
+        )
+
+        self.assertEqual(10, config.pollInterval())
+        self.assertEqual(10000, config.gdiMax())
+        self.assertEqual(100, config.gdiWarnThreshold())
+        self.assertEqual(60, config.notificationCooldown())
+
+    def testNumbersMayHaveSpacesAround(self):
+        self.assertEqual(20, self.configuredWith(POLL_INTERVAL=" 20 ").pollInterval())
+
+    def testTheScaleAndTheIntervalNeverGoBelowOne(self):
+        for value in ("0", "-5"):
+            with self.subTest(value=value):
+                config = self.configuredWith(GDI_MAX=value, POLL_INTERVAL=value)
+
+                self.assertEqual(1, config.gdiMax())
+                self.assertEqual(1, config.pollInterval())
+
     def testProcessNamesAreTrimmedAndEmptyOnesDropped(self):
         config = self.configuredWith(PROCESS_NAMES=" abt , hyperspace ,, bell ")
 

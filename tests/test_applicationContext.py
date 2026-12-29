@@ -226,6 +226,26 @@ class ApplicationContextTest(unittest.TestCase):
         self.assertEqual("300x300+10+10", self.store.stored["windowGeometry"])
         self.assertNotIn("profiles", self.store.stored)
 
+    def testTheGeometrySurvivesEveryOtherSave(self):
+        def committedEdit(context):
+            context.beginEditSession()
+            context.setGaugeStyle("retro")
+            context.commitEditSession()
+
+        changes = {
+            "view style": lambda context: context.setViewStyle("gauge"),
+            "design": lambda context: context.setDesign(context.design().replacing(gaugeStyle="retro")),
+            "settings dialog": committedEdit,
+        }
+        for name, change in changes.items():
+            with self.subTest(change=name):
+                context = self.contextWith()
+                context.setWindowGeometry("300x300+10+10")
+
+                change(context)
+
+                self.assertEqual("300x300+10+10", self.reloadedFrom(self.store).windowGeometry())
+
     # ── Process names ─────────────────────────────────────────────────────────
 
     def testARenamedProcessIsShownWithItsName(self):
@@ -340,6 +360,14 @@ class ApplicationContextTest(unittest.TestCase):
         context.detach(Process.composedOf(name="abt.exe", pid=10))
 
         self.assertNotIn("profiles", self.store.stored)
+
+    def testTheSimulatedProcessOfThePreviewsCannotBeDetached(self):
+        context = self.contextWith()
+
+        context.detach(Process.simulated())
+
+        self.assertFalse(context.isDetached(Process.simulated()))
+        self.assertNotIn("detachedWindows", self.store.stored)
 
     # ── Remembering the detached windows ──────────────────────────────────────
 
@@ -582,7 +610,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testEveryNewDesignValueSurvivesASaveAndReload(self):
         context = self.contextWith()
         changed = context.design().replacing(
-            hubRingColor="#111111", labelText="Handles", majorSteps=5, showTicks=False, cardColor="#222222",
+            hubRingColor="#111111", labelText="Handles", showTicks=False, cardColor="#222222",
         )
 
         context.setDesign(changed)
