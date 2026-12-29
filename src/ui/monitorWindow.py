@@ -10,6 +10,7 @@ from src.ui.renameDialog import RenameDialog
 from src.ui.toolButtons import ToolButtons
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
+from src.core.refreshCycle import RefreshCycle
 from src.core.resultSources import ResultSources
 
 GEOMETRY_SAVE_DELAY_MS = 600
@@ -29,6 +30,10 @@ class MonitorWindow(tk.Tk):
             gdiMax=context.gdiMax,
         )
         self._afterId: str | None = None
+        self._cycle = RefreshCycle(
+            refresh=self._refreshOnce, schedule=self._scheduleRefresh, showError=self._showRefreshError,
+            fallbackIntervalMs=lambda: context.pollInterval() * 1000,
+        )
         self._processWindows: dict[int, ProcessWindow] = {}
         self._cards: list = []
         self._cardsLayout: tuple | None = None
@@ -192,6 +197,10 @@ class MonitorWindow(tk.Tk):
     # ── Refresh loop ──────────────────────────────────────────────────────────
 
     def _refresh(self) -> None:
+        self._cycle.run()
+
+    def _refreshOnce(self) -> int | None:
+        """Shows a new reading and returns the milliseconds until the next one (None for no other)."""
         startedAt = time.perf_counter()
         if self._afterId is not None:
             self.after_cancel(self._afterId)
@@ -217,7 +226,16 @@ class MonitorWindow(tk.Tk):
         if reading.intervalMs is not None:
             # The time this refresh took counts towards the interval, so the previews keep their pace.
             elapsedMs = int((time.perf_counter() - startedAt) * 1000)
-            self._afterId = self.after(max(reading.intervalMs - elapsedMs, 1), self._refresh)
+            return max(reading.intervalMs - elapsedMs, 1)
+        return None
+
+    def _scheduleRefresh(self, delayMs: int) -> None:
+        self._afterId = self.after(delayMs, self._refresh)
+
+    def _showRefreshError(self, error: str) -> None:
+        # Compact mode hides the footer, and the error must be seen.
+        self._setCompactMode(False)
+        self._footer.config(text=f"refresh failed · {error}")
 
     def _showCards(self, results: list[tuple[Process, int]], singleGauge: bool, anyProcess: bool) -> None:
         """Keeps the cards and just shows them the new counts while nothing else changed; rebuilding
