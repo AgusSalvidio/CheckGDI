@@ -19,7 +19,7 @@ the 10,000-object limit and starts failing to draw.
   refreshed on a configurable interval.
 - **Traffic-light colors**: green, yellow and red against thresholds you set.
 - **Two views**: a compact progress bar per process, or an automotive-style
-  tachometer with eight dashboard designs and five needle styles.
+  tachometer with twelve dashboard designs and six needle styles.
 - **Desktop notifications** when a process reaches the critical threshold, with
   a cooldown so they don't pile up.
 - **Fully customizable look**: every color, font and dial element can be changed
