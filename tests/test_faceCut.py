@@ -29,11 +29,11 @@ def ysOf(call):
 
 
 def allYs(canvas):
-    return [y for call in canvas.method_calls if call[0].startswith("create_") for y in ysOf(call)]
+    return [y for call in gaugeDrawingTestResource.shapesDrawn(canvas) for y in ysOf(call)]
 
 
 def allXs(canvas):
-    return [x for call in canvas.method_calls if call[0].startswith("create_") for x in call.args[0::2]]
+    return [x for call in gaugeDrawingTestResource.shapesDrawn(canvas) for x in call.args[0::2]]
 
 
 def shapesFilled(canvas, color):

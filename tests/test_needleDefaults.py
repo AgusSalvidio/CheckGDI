@@ -2,14 +2,10 @@ import unittest
 
 from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
-from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 
-def drawingOf(gaugeStyle, needleStyle):
-    design = designTestResource.designWith(gaugeStyle=gaugeStyle, needleStyle=needleStyle)
-    canvas = gaugeDrawingTestResource.drawnGauge(design, 6500)
-    return [call for call in canvas.method_calls if call[0].startswith("create_")]
+drawingOf = gaugeDrawingTestResource.needleDrawing
 
 
 class NeedleDefaultsTest(unittest.TestCase):

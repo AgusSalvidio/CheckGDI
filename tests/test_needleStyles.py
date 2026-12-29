@@ -1,7 +1,7 @@
 import unittest
 
 from src.ui import needleStyles
-from tests.test_needleDefaults import drawingOf
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 
 class NeedleStylesTest(unittest.TestCase):
@@ -15,7 +15,7 @@ class NeedleStylesTest(unittest.TestCase):
 
     def testEveryNeedleHasADrawingOfItsOwn(self):
         keys = [key for key, _ in needleStyles.choices() if key != "auto"]
-        drawings = [drawingOf("classic", key) for key in keys]
+        drawings = [gaugeDrawingTestResource.needleDrawing("classic", key) for key in keys]
 
         for key, drawing in zip(keys, drawings):
             with self.subTest(needle=key):

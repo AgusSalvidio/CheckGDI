@@ -2,6 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from src.core.gaugeDesign import GaugeDesign
 from src.ui import gaugeStyles, gaugeWidget
+from tests.testResources.designTestResource import designTestResource
 
 # The key a gauge style made for a test is registered under while it draws.
 TEST_STYLE = "teststyle"
@@ -35,11 +36,21 @@ class GaugeDrawingTestResource:
         with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {TEST_STYLE: spec}):
             return self.drawnGauge(design.replacing(gaugeStyle=TEST_STYLE), count, size=size)
 
+    def needleDrawing(self, gaugeStyle: str, needleStyle: str) -> list:
+        """The shapes of a gauge of the style with the needle, pointing past the middle: two needles that
+        draw the same give the same list."""
+        design = designTestResource.designWith(gaugeStyle=gaugeStyle, needleStyle=needleStyle)
+        return self.shapesDrawn(self.drawnGauge(design, 6500))
+
     # ====================== READING ====================== #
 
     def colorsUsed(self, canvas: MagicMock) -> set[str]:
         """Every fill or outline color drawn on the canvas."""
         return {call.kwargs.get("fill") or call.kwargs.get("outline") for call in canvas.method_calls}
+
+    def shapesDrawn(self, canvas: MagicMock) -> list:
+        """Every shape drawn on the canvas (the create_* calls), in drawing order."""
+        return [call for call in canvas.method_calls if call[0].startswith("create_")]
 
     def texts(self, canvas: MagicMock) -> list[str]:
         """Every text drawn on the canvas, in drawing order."""
