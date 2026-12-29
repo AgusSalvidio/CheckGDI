@@ -1,21 +1,17 @@
 import unittest
-from unittest.mock import MagicMock
 
 from src.config.configManager import ConfigManager
-from src.ui import gaugeWidget
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 SCALED_STYLES = ("classic", "jdm")
 
 
 def scaleNumbers(gdiMax, gaugeStyle="classic", **environment):
     """The texts the gauge draws when only its scale numbers are shown."""
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
     design = ConfigManager(environment=environment).gaugeDesign().replacing(
         gaugeStyle=gaugeStyle, showLabel=False, showReadout=False,
     )
-    gaugeWidget.draw(canvas, 400, 400, 0, gdiMax, design)
-    return [call.kwargs["text"] for call in canvas.create_text.call_args_list]
+    return gaugeDrawingTestResource.texts(gaugeDrawingTestResource.drawnGauge(design, gdiMax=gdiMax))
 
 
 class ScaleNumbersTest(unittest.TestCase):

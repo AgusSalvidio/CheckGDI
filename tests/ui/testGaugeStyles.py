@@ -1,9 +1,10 @@
 import re
 import unittest
-from unittest.mock import MagicMock
 
-from src.config.configManager import ConfigManager, AUTO_DESIGN_KEYS
+from src.config.configManager import AUTO_DESIGN_KEYS
 from src.ui import gaugeStyles, gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 HEX_COLOR = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_FIELDS = [field for field in AUTO_DESIGN_KEYS if field.endswith("Color")]
@@ -44,11 +45,9 @@ class GaugeStylesTest(unittest.TestCase):
     def testEveryStyleDrawsWithTheDefaultDesign(self):
         for key, _ in gaugeStyles.choices():
             with self.subTest(style=key):
-                canvas = MagicMock()
-                canvas.winfo_exists.return_value = True
-                design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=key)
+                design = designTestResource.designWith(gaugeStyle=key)
 
-                gaugeWidget.draw(canvas, 300, 300, 1234, 10000, design)
+                canvas = gaugeDrawingTestResource.drawnGauge(design, 1234, size=300)
 
                 self.assertGreater(len(canvas.method_calls), 5)
 

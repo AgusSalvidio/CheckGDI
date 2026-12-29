@@ -1,23 +1,18 @@
 import unittest
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
 
-from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 GLOW = "#ff2200"
 FACE = "#101010"
 
 
 def drawn(glow=GLOW, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
     spec = replace(gaugeWidget.ANALOG_GAUGE_SPECS["classic"], glowColor=glow, glowRadiusRatio=0.8)
-    values = {"gaugeStyle": "glowtest", "dialColor": FACE, **changes}
-    design = ConfigManager(environment={}).gaugeDesign().replacing(**values)
-    with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"glowtest": spec}):
-        gaugeWidget.draw(canvas, 400, 400, 0, 10000, design)
-    return canvas
+    design = designTestResource.designWith(**{"dialColor": FACE, **changes})
+    return gaugeDrawingTestResource.drawnGaugeOfSpec(spec, design)
 
 
 def ovalFills(canvas):

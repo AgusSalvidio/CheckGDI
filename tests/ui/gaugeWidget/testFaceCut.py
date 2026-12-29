@@ -1,9 +1,9 @@
 import unittest
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
 
-from src.config.configManager import ConfigManager
 from src.ui import gaugeWidget
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 DIAL = "#abcdef"
 GLOW = "#fe0000"
@@ -20,14 +20,8 @@ CUT_DIAL = replace(
 
 
 def drawn(faceCut, base=CUT_DIAL, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    spec = replace(base, faceCut=faceCut)
-    values = {"gaugeStyle": "cuttest", "dialColor": DIAL, **changes}
-    design = ConfigManager(environment={}).gaugeDesign().replacing(**values)
-    with patch.dict(gaugeWidget.ANALOG_GAUGE_SPECS, {"cuttest": spec}):
-        gaugeWidget.draw(canvas, SIZE, SIZE, 0, 10000, design)
-    return canvas
+    design = designTestResource.designWith(**{"dialColor": DIAL, **changes})
+    return gaugeDrawingTestResource.drawnGaugeOfSpec(replace(base, faceCut=faceCut), design, size=SIZE)
 
 
 def ysOf(call):
@@ -35,11 +29,11 @@ def ysOf(call):
 
 
 def allYs(canvas):
-    return [y for call in canvas.method_calls if call[0].startswith("create_") for y in ysOf(call)]
+    return [y for call in gaugeDrawingTestResource.shapesDrawn(canvas) for y in ysOf(call)]
 
 
 def allXs(canvas):
-    return [x for call in canvas.method_calls if call[0].startswith("create_") for x in call.args[0::2]]
+    return [x for call in gaugeDrawingTestResource.shapesDrawn(canvas) for x in call.args[0::2]]
 
 
 def shapesFilled(canvas, color):

@@ -58,13 +58,13 @@ app's own dependencies, and they run on any OS. From the project root, with the
 virtual environment active:
 
 ```cmd
-python -m unittest discover -s tests
+python -m unittest discover -s tests -t .
 ```
 
 To run a single test module:
 
 ```cmd
-python -m unittest tests.test_zones
+python -m unittest tests.core.testZones
 ```
 
 ## Project layout
@@ -111,7 +111,7 @@ src/
     widgets.py              Reusable form rows: color pickers, dropdowns, sliders
     toolButtons.py          The ⚙ and ✎ buttons
     palette.py              Base colors of the UI
-tests/                      unittest suite
+tests/                      unittest suite, in folders that follow src/
 assets/                     Logo
 ```
 

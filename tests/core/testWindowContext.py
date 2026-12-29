@@ -1,7 +1,7 @@
 import unittest
 
-from src.config.configManager import ConfigManager
 from src.core.windowContext import WindowContext
+from tests.testResources.designTestResource import designTestResource
 
 
 class FakeBase:
@@ -51,19 +51,15 @@ class FullBase(FakeBase):
         raise AssertionError("a separate window must not detach processes")
 
 
-def design(**changes):
-    return ConfigManager(environment={}).gaugeDesign().replacing(**changes)
-
-
 class WindowContextTest(unittest.TestCase):
     def testStartsWithTheDesignItWasGiven(self):
-        window = WindowContext(FakeBase(), design(gaugeStyle="retro"))
+        window = WindowContext(FakeBase(), designTestResource.designWith(gaugeStyle="retro"))
 
         self.assertEqual("retro", window.gaugeStyle())
-        self.assertEqual(design(gaugeStyle="retro"), window.design())
+        self.assertEqual(designTestResource.designWith(gaugeStyle="retro"), window.design())
 
     def testChangesStayInTheWindow(self):
-        original = design()
+        original = designTestResource.defaultDesign()
         first = WindowContext(FakeBase(), original)
         second = WindowContext(FakeBase(), original)
 
@@ -74,7 +70,7 @@ class WindowContextTest(unittest.TestCase):
         self.assertEqual(("classic", 1.0), (second.gaugeStyle(), second.needleThickness()))
 
     def testZonesAreTheOnesOfTheWindowDesign(self):
-        window = WindowContext(FakeBase(), design())
+        window = WindowContext(FakeBase(), designTestResource.defaultDesign())
 
         window.setZones(window.zones().replacing(warnThreshold=5))
 
@@ -82,7 +78,7 @@ class WindowContextTest(unittest.TestCase):
 
     def testItSharesWhatASeparateWindowNeedsFromTheApplication(self):
         base = FullBase()
-        window = WindowContext(base, design())
+        window = WindowContext(base, designTestResource.defaultDesign())
 
         window.renameProcess("abt", "Caja 1")
 
@@ -94,14 +90,14 @@ class WindowContextTest(unittest.TestCase):
         self.assertEqual(("abt", "Caja 1"), base.renamed)
 
     def testItDoesNotOfferWhatOnlyTheMainWindowDoes(self):
-        window = WindowContext(FullBase(), design())
+        window = WindowContext(FullBase(), designTestResource.defaultDesign())
 
         for name in ("setViewStyle", "profileNames", "setActiveProfile", "detach"):
             with self.subTest(message=name):
                 self.assertFalse(hasattr(window, name))
 
     def testCancellingAnEditSessionRestoresTheDesign(self):
-        window = WindowContext(FakeBase(), design())
+        window = WindowContext(FakeBase(), designTestResource.defaultDesign())
         window.beginEditSession()
         window.setGaugeStyle("jdm")
 
@@ -110,7 +106,7 @@ class WindowContextTest(unittest.TestCase):
         self.assertEqual("classic", window.gaugeStyle())
 
     def testCommittingAnEditSessionKeepsTheChanges(self):
-        window = WindowContext(FakeBase(), design())
+        window = WindowContext(FakeBase(), designTestResource.defaultDesign())
         window.beginEditSession()
         window.setGaugeStyle("jdm")
 

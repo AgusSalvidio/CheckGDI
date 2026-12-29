@@ -1,28 +1,23 @@
 import unittest
-from unittest.mock import MagicMock
 
 from src.config.configManager import ConfigManager
-from src.ui import gaugeWidget
 from src.ui.palette import (
     GAUGE_HUB, GAUGE_HUB_RING, GAUGE_NEEDLE_TAIL, GAUGE_RETRO_TICK,
     GAUGE_JDM_BAR_UNLIT, GAUGE_JDM_BAR_LIT, GAUGE_TELEMETRY_BAR_UNLIT, GAUGE_TELEMETRY_LED_ON,
     GAUGE_TELEMETRY_LED_OFF, GAUGE_TELEMETRY_BAR_LOW, GAUGE_TELEMETRY_BAR_MID, GAUGE_TELEMETRY_BAR_HIGH,
     GAUGE_DIGITAL_TRACK, GAUGE_DIGITAL_LABEL,
 )
+from tests.testResources.designTestResource import designTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 CHOSEN = "#123456"
 
 
 def drawn(gaugeStyle="classic", count=0, **changes):
-    canvas = MagicMock()
-    canvas.winfo_exists.return_value = True
-    design = ConfigManager(environment={}).gaugeDesign().replacing(gaugeStyle=gaugeStyle, **changes)
-    gaugeWidget.draw(canvas, 400, 400, count, 10000, design)
-    return canvas
+    return gaugeDrawingTestResource.drawnGauge(designTestResource.designWith(gaugeStyle=gaugeStyle, **changes), count)
 
 
-def colorsUsed(canvas):
-    return {call.kwargs.get("fill") or call.kwargs.get("outline") for call in canvas.method_calls}
+colorsUsed = gaugeDrawingTestResource.colorsUsed
 
 
 class AnalogPartsTest(unittest.TestCase):
