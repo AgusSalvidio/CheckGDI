@@ -213,7 +213,8 @@ class MonitorWindow(tk.Tk):
         # can still be closed or change their design.
         self._syncProcessWindows(self._liveResults)
         results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
-        self._groupProcesses = [process for process, _ in results]
+        # The made-up process of the previews has no name to keep: it would be saved to disk.
+        self._groupProcesses = [process for process, _ in results if not process.isSimulated()]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
         squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.gaugeStyle())
