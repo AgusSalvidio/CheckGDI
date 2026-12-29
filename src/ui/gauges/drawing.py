@@ -1,0 +1,32 @@
+"""Small helpers that every gauge style draws with: points on a circle, color blends and the scale numbers."""
+
+import math
+
+MAJOR_STEPS = 10  # the major ticks of every scale
+
+
+def point(cx: float, cy: float, radius: float, angleDeg: float) -> tuple[float, float]:
+    """The point at `angleDeg` of a circle (0° = 3 o'clock, clockwise)."""
+    rad = math.radians(angleDeg)
+    return cx + radius * math.cos(rad), cy + radius * math.sin(rad)
+
+
+def flat(points) -> list[float]:
+    """The coordinates of the points one after the other, as a canvas takes them."""
+    return [coord for each in points for coord in each]
+
+
+def scaleNumber(gdiMax: int, step: int) -> str:
+    """The number of a major tick, in thousands: whole when it is, with one decimal when not (1.4, 0.5)."""
+    return f"{gdiMax * step / MAJOR_STEPS / 1000:.1f}".removesuffix(".0")
+
+
+def hexToRgb(color: str) -> tuple[int, int, int]:
+    color = color.lstrip("#")
+    return int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16)
+
+
+def blend(colorA: str, colorB: str, t: float) -> str:
+    """The color at `t` of the way (0 to 1) from the first to the second."""
+    t = max(0.0, min(t, 1.0))
+    return "#%02x%02x%02x" % tuple(int(a + (b - a) * t) for a, b in zip(hexToRgb(colorA), hexToRgb(colorB)))

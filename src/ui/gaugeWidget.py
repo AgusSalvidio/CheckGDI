@@ -5,7 +5,7 @@ import tkinter as tk
 from src.ui.palette import (
     GAUGE_FACE, GAUGE_BEZEL_OUTER, GAUGE_BEZEL_INNER,
     GAUGE_TICK, GAUGE_NUMBER, GAUGE_HUB, GAUGE_HUB_RING,
-    GAUGE_NEEDLE, GAUGE_NEEDLE_TAIL, GAUGE_NEEDLE_ACCENT,
+    GAUGE_NEEDLE, GAUGE_NEEDLE_TAIL,
     GAUGE_RETRO_FACE, GAUGE_RETRO_BEZEL, GAUGE_RETRO_TICK, GAUGE_RETRO_NUMBER, GAUGE_RETRO_NEEDLE,
     GAUGE_VEGLIA_FACE, GAUGE_VEGLIA_BEZEL, GAUGE_VEGLIA_TICK, GAUGE_VEGLIA_NUMBER, GAUGE_VEGLIA_NEEDLE,
     GAUGE_FERRARI_FACE, GAUGE_FERRARI_TICK, GAUGE_FERRARI_NUMBER, GAUGE_FERRARI_NEEDLE,
@@ -24,7 +24,9 @@ from src.ui.palette import (
 )
 from src.core.gaugeDesign import GaugeDesign
 from src.core.zones import Zones
-from src.ui import gaugeStyles
+from src.ui import gaugeStyles, needleStyles
+from src.ui.gauges.drawing import MAJOR_STEPS, blend, flat, hexToRgb, point, scaleNumber
+from src.ui.needleStyles import NeedleColors, NeedlePose
 from src.ui.reusingCanvas import ReusingCanvas
 
 # Sweep goes clockwise from bottom-left (135°) through the top to bottom-right (405°=45°),
@@ -33,29 +35,12 @@ ANGLE_START = 135.0
 ANGLE_SWEEP = 270.0
 
 GLOW_RINGS = 16
-MAJOR_STEPS = 10
 
 
 # ── Geometry helpers ─────────────────────────────────────────────────────────────
 
-def _point(cx: float, cy: float, radius: float, angleDeg: float) -> tuple[float, float]:
-    rad = math.radians(angleDeg)
-    return cx + radius * math.cos(rad), cy + radius * math.sin(rad)
-
-
 def _angleFor(pct: float, angleStart: float = ANGLE_START, angleSweep: float = ANGLE_SWEEP) -> float:
     return angleStart + max(0.0, min(pct, 1.0)) * angleSweep
-
-
-def _scaleNumber(gdiMax: int, step: int, steps: int) -> str:
-    """The number of a major tick, in thousands: whole when it is, with one decimal when not (1.4, 0.5)."""
-    text = f"{gdiMax * step / steps / 1000:.1f}"
-    return text.removesuffix(".0")
-
-
-def _hexToRgb(color: str) -> tuple[int, int, int]:
-    color = color.lstrip("#")
-    return int(color[0:2], 16), int(color[2:4], 16), int(color[4:6], 16)
 
 
 def _drawArcBand(canvas: tk.Canvas, cx: float, cy: float, radius: float, width: float,
@@ -63,9 +48,8 @@ def _drawArcBand(canvas: tk.Canvas, cx: float, cy: float, radius: float, width: 
     if endPct <= startPct:
         return
     a0, a1 = _angleFor(startPct), _angleFor(endPct)
-    points = [_point(cx, cy, radius, a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
-    flat = [coord for point in points for coord in point]
-    canvas.create_line(*flat, width=width, fill=color, capstyle="round", joinstyle="round")
+    points = [point(cx, cy, radius, a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+    canvas.create_line(*flat(points), width=width, fill=color, capstyle="round", joinstyle="round")
 
 
 def _drawMetalBezel(canvas: tk.Canvas, shape: "DialShape", outerRadius: float, innerRadius: float,
@@ -73,8 +57,8 @@ def _drawMetalBezel(canvas: tk.Canvas, shape: "DialShape", outerRadius: float, i
     """Concentric shrinking rings interpolated between two tones — fakes a brushed-metal bezel.
     The highlight is pushed toward the outer rim and a crisp dark seam is added where the
     bezel meets the face, so it reads as a defined ring instead of a soft, undefined haze."""
-    lr, lg, lb = _hexToRgb(lightColor)
-    dr, dg, db = _hexToRgb(darkColor)
+    lr, lg, lb = hexToRgb(lightColor)
+    dr, dg, db = hexToRgb(darkColor)
     for i in range(rings):
         t = i / (rings - 1)
         eased = t ** 1.6
@@ -129,8 +113,8 @@ class DialShape:
         below = self._cut * self._faceRadius + max(radius - self._faceRadius, 0.0)
         edge = math.degrees(math.asin(max(-1.0, min(below / radius, 1.0))))
         start, sweep = 180 - edge, 180 + 2 * edge
-        points = [_point(self._cx, self._cy, radius, start + sweep * i / steps) for i in range(steps + 1)]
-        return [coord for point in points for coord in point]
+        points = [point(self._cx, self._cy, radius, start + sweep * i / steps) for i in range(steps + 1)]
+        return flat(points)
 
 
 def _drawGlow(canvas: tk.Canvas, shape: DialShape, radius: float, glowColor: str, faceColor: str) -> None:
@@ -139,7 +123,7 @@ def _drawGlow(canvas: tk.Canvas, shape: DialShape, radius: float, glowColor: str
     for i in range(GLOW_RINGS):
         t = (i + 1) / GLOW_RINGS
         r = radius * (1 - i / GLOW_RINGS)
-        shape.draw(canvas, r, fill=_blendRgb(faceColor, glowColor, t ** 2), outline="")
+        shape.draw(canvas, r, fill=blend(faceColor, glowColor, t ** 2), outline="")
 
 
 def _drawZoneSector(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, gdiMax: int,
@@ -154,9 +138,9 @@ def _drawZoneSector(canvas: tk.Canvas, cx: float, cy: float, faceRadius: float, 
     if startPct >= 1.0:
         return
     angles = [_angleFor(startPct + (1.0 - startPct) * i / steps, angleStart, angleSweep) for i in range(steps + 1)]
-    points = [_point(cx, cy, faceRadius * outerRatio, angle) for angle in angles]
-    points += [_point(cx, cy, faceRadius * innerRatio, angle) for angle in reversed(angles)] if innerRatio > 0 else [(cx, cy)]
-    canvas.create_polygon(*[coord for point in points for coord in point], fill=color, outline="")
+    points = [point(cx, cy, faceRadius * outerRatio, angle) for angle in angles]
+    points += [point(cx, cy, faceRadius * innerRatio, angle) for angle in reversed(angles)] if innerRatio > 0 else [(cx, cy)]
+    canvas.create_polygon(*flat(points), fill=color, outline="")
 
 
 def _tickZoneColor(value: float, baseColor: str, zones: Zones, zoneMode: str, accentColor: str,
@@ -185,14 +169,14 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
         angle = _angleFor(pct, angleStart, angleSweep)
         if design.showTicks:
             color = _tickZoneColor(tick, majorTickColor or tickColor, zones, zoneMode, accentColor, tintByZone)
-            outer = _point(cx, cy, faceRadius * 0.98, angle)
-            inner = _point(cx, cy, faceRadius * 0.86, angle)
+            outer = point(cx, cy, faceRadius * 0.98, angle)
+            inner = point(cx, cy, faceRadius * 0.86, angle)
             canvas.create_line(*outer, *inner, width=majorWidth, fill=color)
 
         if design.showNumbers:
-            labelPoint = _point(cx, cy, faceRadius * 0.75, angle)
+            labelPoint = point(cx, cy, faceRadius * 0.75, angle)
             canvas.create_text(
-                *labelPoint, text=_scaleNumber(gdiMax, step, steps),
+                *labelPoint, text=scaleNumber(gdiMax, step),
                 fill=numberColor, font=(fontFamily, max(int(faceRadius * 0.15), 8), "bold"), anchor="center",
             )
 
@@ -203,120 +187,9 @@ def _drawTicksAndNumbers(canvas: tk.Canvas, cx: float, cy: float, faceRadius: fl
                 minorPct = minorValue / gdiMax
                 mAngle = _angleFor(minorPct, angleStart, angleSweep)
                 mColor = _tickZoneColor(minorValue, tickColor, zones, zoneMode, accentColor, tintByZone)
-                mOuter = _point(cx, cy, faceRadius * 0.98, mAngle)
-                mInner = _point(cx, cy, faceRadius * 0.92, mAngle)
+                mOuter = point(cx, cy, faceRadius * 0.98, mAngle)
+                mInner = point(cx, cy, faceRadius * 0.92, mAngle)
                 canvas.create_line(*mOuter, *mInner, width=1, fill=mColor)
-
-
-# ── Needle styles ────────────────────────────────────────────────────────────────
-
-def _drawNeedleClassic(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                         needleColor: str, tailColor: str, accentColor: str, stripeColor: str,
-                         thickness: float = 1.0) -> None:
-    """Tapered dagger blade with a counterweight tail — traditional analog tachometer needle."""
-    tipX, tipY = _point(cx, cy, length, angleDeg)
-    baseWidth = length * 0.032 * thickness
-    perp = math.radians(angleDeg + 90)
-    dx, dy = math.cos(perp) * baseWidth, math.sin(perp) * baseWidth
-
-    canvas.create_polygon(
-        cx + dx, cy + dy, tipX, tipY, cx - dx, cy - dy,
-        fill=needleColor, outline="",
-    )
-    tailX, tailY = _point(cx, cy, length * 0.16, angleDeg + 180)
-    canvas.create_line(cx, cy, tailX, tailY, width=baseWidth * 1.4, fill=tailColor, capstyle="round")
-
-
-def _drawNeedleSport(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                      needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
-    """Two-tone racing blade: a flat parallel shaft with a bright wedge tip and a racing stripe."""
-    shaftStart, shaftEnd = length * 0.1, length * 0.66
-    halfWidth = length * 0.026 * thickness
-    perp = math.radians(angleDeg + 90)
-    dx, dy = math.cos(perp) * halfWidth, math.sin(perp) * halfWidth
-
-    shaftBase = _point(cx, cy, shaftStart, angleDeg)
-    shaftTip = _point(cx, cy, shaftEnd, angleDeg)
-    canvas.create_polygon(
-        shaftBase[0] + dx, shaftBase[1] + dy, shaftTip[0] + dx, shaftTip[1] + dy,
-        shaftTip[0] - dx, shaftTip[1] - dy, shaftBase[0] - dx, shaftBase[1] - dy,
-        fill=needleColor, outline="",
-    )
-    canvas.create_line(*shaftBase, *shaftTip, width=1, fill=stripeColor)
-
-    tip = _point(cx, cy, length, angleDeg)
-    canvas.create_polygon(
-        shaftTip[0] + dx, shaftTip[1] + dy, tip[0], tip[1], shaftTip[0] - dx, shaftTip[1] - dy,
-        fill=accentColor, outline="",
-    )
-
-
-def _drawNeedleTwin(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
-    """Slim double-rail pointer that converges to a small diamond tip — modern instrument look."""
-    railOffset = length * 0.05 * thickness
-    baseRadius = length * 0.14
-    perp = math.radians(angleDeg + 90)
-    dx, dy = math.cos(perp) * railOffset, math.sin(perp) * railOffset
-    lineWidth = max(1, round(2 * thickness))
-
-    base = _point(cx, cy, baseRadius, angleDeg)
-    tip = _point(cx, cy, length, angleDeg)
-    canvas.create_line(base[0] + dx, base[1] + dy, tip[0], tip[1], width=lineWidth, fill=needleColor, capstyle="round")
-    canvas.create_line(base[0] - dx, base[1] - dy, tip[0], tip[1], width=lineWidth, fill=needleColor, capstyle="round")
-
-    diamond = length * 0.03 * thickness
-    back = _point(cx, cy, length - diamond, angleDeg)
-    dTipX, dTipY = math.cos(perp) * diamond, math.sin(perp) * diamond
-    canvas.create_polygon(
-        back[0] + dTipX, back[1] + dTipY, tip[0], tip[1], back[0] - dTipX, back[1] - dTipY,
-        fill=accentColor, outline="",
-    )
-
-
-def _drawNeedleLine(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
-    """Minimalist flat pointer: a thin line ending in a small accent dot."""
-    tipX, tipY = _point(cx, cy, length, angleDeg)
-    lineWidth = max(1, round(2 * thickness))
-    canvas.create_line(cx, cy, tipX, tipY, width=lineWidth, fill=needleColor, capstyle="round")
-    dotRadius = length * 0.045 * thickness
-    canvas.create_oval(
-        tipX - dotRadius, tipY - dotRadius, tipX + dotRadius, tipY + dotRadius,
-        fill=accentColor, outline="",
-    )
-
-
-def _drawNeedleSlim(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                     needleColor: str, tailColor: str, accentColor: str, stripeColor: str, thickness: float = 1.0) -> None:
-    """Slender tapered blade with no counterweight tail — inspired by compact motorcycle-
-    cluster tachometers (thin, high-contrast needle over a plain round hub)."""
-    tipX, tipY = _point(cx, cy, length, angleDeg)
-    baseWidth = length * 0.018 * thickness
-    perp = math.radians(angleDeg + 90)
-    dx, dy = math.cos(perp) * baseWidth, math.sin(perp) * baseWidth
-    baseX, baseY = _point(cx, cy, length * 0.06, angleDeg + 180)
-    canvas.create_polygon(
-        baseX + dx, baseY + dy, tipX, tipY, baseX - dx, baseY - dy,
-        fill=needleColor, outline="",
-    )
-
-
-# Every needle drawer shares the same signature, so adding a new style is a one-line addition.
-_NEEDLE_DRAWERS = {
-    "classic": _drawNeedleClassic,
-    "sport": _drawNeedleSport,
-    "twin": _drawNeedleTwin,
-    "line": _drawNeedleLine,
-    "slim": _drawNeedleSlim,
-}
-
-
-def _drawNeedle(canvas: tk.Canvas, cx: float, cy: float, angleDeg: float, length: float,
-                 style: str, needleColor: str, tailColor: str, accentColor: str, stripeColor: str,
-                 thickness: float = 1.0) -> None:
-    drawer = _NEEDLE_DRAWERS.get(style, _drawNeedleClassic)
-    drawer(canvas, cx, cy, angleDeg, length, needleColor, tailColor, accentColor, stripeColor, thickness)
 
 
 # ── Analog gauge styles (classic / retro share one renderer, driven by a spec) ──────
@@ -553,10 +426,15 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         )
 
     pct = min(count / gdiMax, 1.0)
-    _drawNeedle(
-        canvas, cx, cy, _angleFor(pct, spec.angleStart, spec.angleSweep), faceRadius * spec.needleLengthRatio,
-        resolved(design.needleStyle, spec.needleStyle), effectiveNeedle, resolved(design.needleTailColor, spec.needleTailColor),
-        effectiveAccent, effectiveNumber, design.needleThickness,
+    needleStyles.needleOf(resolved(design.needleStyle, spec.needleStyle)).draw(
+        canvas,
+        NeedlePose(
+            cx, cy, _angleFor(pct, spec.angleStart, spec.angleSweep), faceRadius * spec.needleLengthRatio,
+            design.needleThickness,
+        ),
+        NeedleColors(
+            effectiveNeedle, resolved(design.needleTailColor, spec.needleTailColor), effectiveAccent, effectiveNumber,
+        ),
     )
     _drawHub(
         canvas, cx, cy, faceRadius * spec.hubRadiusRatio,
@@ -611,7 +489,7 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
             tick = gdiMax * step // steps
             labelX = barLeft + tick / gdiMax * barWidthTotal
             canvas.create_text(
-                labelX, labelY, text=_scaleNumber(gdiMax, step, steps), fill=effectiveNumber,
+                labelX, labelY, text=scaleNumber(gdiMax, step), fill=effectiveNumber,
                 font=(effectiveFont, max(int(scale * 0.16), 8), "bold"), anchor="n",
             )
 
@@ -626,13 +504,6 @@ def _drawJdmBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfH
             fill=resolved(design.labelColor, effectiveNumber),
             font=(resolved(design.labelFontFamily, effectiveFont), max(int(scale * 0.11), 7)), anchor="center",
         )
-
-
-def _blendRgb(colorA: str, colorB: str, t: float) -> str:
-    ar, ag, ab = _hexToRgb(colorA)
-    br, bg, bb = _hexToRgb(colorB)
-    t = max(0.0, min(t, 1.0))
-    return "#%02x%02x%02x" % (int(ar + (br - ar) * t), int(ag + (bg - ag) * t), int(ab + (bb - ab) * t))
 
 
 def _drawTelemetryBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float, halfHeight: float,
@@ -686,13 +557,13 @@ def _drawTelemetryBar(canvas: tk.Canvas, cx: float, cy: float, halfWidth: float,
         barHeight = maxBarHeight * (0.12 + 0.88 * segPct)
         if segPct <= pct:
             if mono:
-                color = _blendRgb("#000000", effectiveAccent, 0.35 + 0.65 * segPct)
+                color = blend("#000000", effectiveAccent, 0.35 + 0.65 * segPct)
             elif segPct >= criticalPct:
-                color = _blendRgb(gradientMid, gradientHigh, (segPct - criticalPct) / max(1 - criticalPct, 0.01))
+                color = blend(gradientMid, gradientHigh, (segPct - criticalPct) / max(1 - criticalPct, 0.01))
             elif segPct >= warnPct:
-                color = _blendRgb(gradientLow, gradientMid, (segPct - warnPct) / max(criticalPct - warnPct, 0.01))
+                color = blend(gradientLow, gradientMid, (segPct - warnPct) / max(criticalPct - warnPct, 0.01))
             else:
-                color = _blendRgb(gradientLow, gradientMid, segPct / max(warnPct, 0.01))
+                color = blend(gradientLow, gradientMid, segPct / max(warnPct, 0.01))
         else:
             color = unlitColor
         x0 = barLeft + i * segWidth
@@ -731,8 +602,8 @@ def _drawDigital(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: 
         # End-of-scale reference ticks at 0 / 25 / 50 / 75 / 100 %
         for fraction in (0.0, 0.25, 0.5, 0.75, 1.0):
             angle = _angleFor(fraction)
-            outer = _point(cx, cy, ringRadius + ringWidth * 0.7, angle)
-            inner = _point(cx, cy, ringRadius - ringWidth * 0.7, angle)
+            outer = point(cx, cy, ringRadius + ringWidth * 0.7, angle)
+            inner = point(cx, cy, ringRadius - ringWidth * 0.7, angle)
             canvas.create_line(*outer, *inner, width=2, fill=effectiveDial)
 
     labelFont = resolved(design.labelFontFamily, effectiveFont)
