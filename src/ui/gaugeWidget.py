@@ -515,11 +515,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         _drawGlow(canvas, shape, faceRadius * spec.glowRadiusRatio, glowColor, effectiveDial)
     innerRingColor = design.innerRingColor if design.innerRingColor != "auto" else spec.innerRingColor
     if innerRingColor:
-        innerRing = faceRadius * 0.97
-        canvas.create_oval(
-            cx - innerRing, cy - innerRing, cx + innerRing, cy + innerRing,
-            outline=innerRingColor, width=1,
-        )
+        shape.draw(canvas, faceRadius * 0.97, outline=innerRingColor, width=1)
 
     effectiveNeedle = resolved(design.needleColor, spec.needleColor)
     effectiveAccent = resolved(design.accentColor, effectiveNeedle)

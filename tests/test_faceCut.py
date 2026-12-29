@@ -7,6 +7,7 @@ from src.ui import gaugeWidget
 
 DIAL = "#abcdef"
 GLOW = "#fe0000"
+RING = "#00fe00"
 SIZE = 400
 RADIUS = SIZE * 0.47
 
@@ -87,6 +88,15 @@ class CutDialTest(unittest.TestCase):
         shallow, deep = allYs(drawn(0.6)), allYs(drawn(0.1))
 
         self.assertLess(max(deep) - min(deep), max(shallow) - min(shallow))
+
+    def testTheInnerRingFollowsTheCutInsteadOfCrossingIt(self):
+        canvas = drawn(0.2, innerRingColor=RING)
+        face = shapesFilled(canvas, DIAL)[0]
+        ring = [call for call in canvas.method_calls
+                if call[0] in ("create_oval", "create_polygon") and call.kwargs.get("outline") == RING]
+
+        self.assertEqual(1, len(ring))
+        self.assertLessEqual(max(ysOf(ring[0])), max(ysOf(face)) + 1e-6)
 
     def testTheGlowStaysInsideTheFace(self):
         canvas = drawn(0.2, glowColor=GLOW)
