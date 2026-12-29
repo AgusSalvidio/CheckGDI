@@ -136,17 +136,10 @@ class ApplicationContext(DesignAccess):
 
     def renameProcess(self, process: Process, name: str) -> None:
         self._processLabels.rename(process, name)
-        self._saveLabels()
+        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
 
     def suggestedNameFor(self, process: Process) -> str | None:
         return self._processLabels.suggestionFor(process)
-
-    def acceptSuggestedName(self, process: Process) -> None:
-        self._processLabels.acceptSuggestion(process)
-        self._saveLabels()
-
-    def _saveLabels(self) -> None:
-        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
 
     # ── Thresholds ────────────────────────────────────────────────────────────
 

@@ -241,7 +241,7 @@ class ApplicationContextTest(unittest.TestCase):
         newInstance = Process.composedOf(name="abt.exe", pid=77)
 
         self.assertEqual("Caja 1", context.suggestedNameFor(newInstance))
-        context.acceptSuggestedName(newInstance)
+        context.renameProcess(newInstance, "Caja 1")
 
         self.assertEqual("Caja 1", context.displayNameFor(newInstance))
         self.assertIsNone(context.suggestedNameFor(newInstance))
