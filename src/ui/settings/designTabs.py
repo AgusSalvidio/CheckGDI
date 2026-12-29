@@ -11,7 +11,7 @@ class DesignTab(SettingsTab):
 
     def build(self, parent):
         self._addTitle(parent, "Tachometer design")
-        addDropdown(parent, self._context.gaugeStyle(), gaugeStyles.choices(), self._pickStyle)
+        addDropdown(parent, self._designValue("gaugeStyle"), gaugeStyles.choices(), self._pickStyle)
         self._addColorRows(parent, ("Dial", "dialColor"), ("Numbers", "numberColor"))
         self._addFontRow(parent, "Font", "fontFamily")
         self._addColorRows(
@@ -20,7 +20,7 @@ class DesignTab(SettingsTab):
         )
 
     def _pickStyle(self, style: str) -> None:
-        self._context.setGaugeStyle(style)
+        self._setDesignValue("gaugeStyle", style)
         # The "auto" swatches show the style's own colors, so they have to be redrawn.
         self._reopen()
 
@@ -31,17 +31,18 @@ class NeedleTab(SettingsTab):
 
     def build(self, parent):
         self._addTitle(parent, "Needle")
-        addDropdown(parent, self._context.needleStyle(), needleStyles.choices(), self._pickNeedle)
+        addDropdown(parent, self._designValue("needleStyle"), needleStyles.choices(), self._pickNeedle)
         self._addColorRows(
             parent, ("Color", "needleColor"), ("Tail", "needleTailColor"), ("Hub ring", "hubRingColor"),
             ("Hub cap", "hubCapColor"),
         )
         addSliderRow(
-            parent, "Thickness", self._context.needleThickness, self._context.setNeedleThickness, self._onChange,
+            parent, "Thickness", lambda: self._designValue("needleThickness"),
+            lambda thickness: self._setDesignValue("needleThickness", thickness), self._onChange,
         )
 
     def _pickNeedle(self, needle: str) -> None:
-        self._context.setNeedleStyle(needle)
+        self._setDesignValue("needleStyle", needle)
         self._onChange()
 
 
@@ -52,7 +53,7 @@ class ZonesTab(SettingsTab):
     def build(self, parent):
         self._addTitle(parent, "Color zones")
         modes = (("multicolor", "Multicolor"), ("mono", "Mono"))
-        addDropdown(parent, self._context.zoneMode(), modes, self._pickMode)
+        addDropdown(parent, self._designValue("zoneMode"), modes, self._pickMode)
         self._addColorRows(parent, ("Mono accent", "accentColor"))
         for title, field in (("Yellow from", "warnThreshold"), ("Red from", "criticalThreshold")):
             addNumberRow(
@@ -66,14 +67,14 @@ class ZonesTab(SettingsTab):
             )
 
     def _pickMode(self, mode: str) -> None:
-        self._context.setZoneMode(mode)
+        self._setDesignValue("zoneMode", mode)
         self._onChange()
 
     def _zoneValue(self, field: str):
-        return getattr(self._context.zones(), field)
+        return getattr(self._designValue("zones"), field)
 
     def _setZoneValue(self, field: str, value) -> None:
-        self._context.setZones(self._context.zones().replacing(**{field: value}))
+        self._setDesignValue("zones", self._designValue("zones").replacing(**{field: value}))
 
     def _setZoneColor(self, field: str, color: str) -> None:
         """The zones have no "auto": it means the color they start with."""

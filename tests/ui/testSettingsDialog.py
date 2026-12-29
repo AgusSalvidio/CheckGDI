@@ -79,7 +79,7 @@ class TabsTest(SettingsDialogTestCase):
 
         self.pick(0, "Grand Prix")
 
-        self.assertEqual("grandprix", self.context.gaugeStyle())
+        self.assertEqual("grandprix", self.context.design().gaugeStyle)
         self.assertEqual(window, self.shown("Toplevel"))
         self.assertIn("Tachometer design", self.texts())
 
@@ -90,7 +90,7 @@ class EditingTest(SettingsDialogTestCase):
 
         self.pick(0, "Tipped")
 
-        self.assertEqual("tipped", self.context.needleStyle())
+        self.assertEqual("tipped", self.context.design().needleStyle)
         self.assertGreater(self.changes, 0)
 
     def testTheZoneModeAndTheThresholdsApplyAsTheyAreSet(self):
@@ -101,8 +101,9 @@ class EditingTest(SettingsDialogTestCase):
         self.write(critical, "7000")
         self.write(warn, "2500")
 
-        self.assertEqual("mono", self.context.zoneMode())
-        self.assertEqual((2500, 7000), (self.context.zones().warnThreshold, self.context.zones().criticalThreshold))
+        self.assertEqual("mono", self.context.design().zoneMode)
+        zones = self.context.design().zones
+        self.assertEqual((2500, 7000), (zones.warnThreshold, zones.criticalThreshold))
 
     def testTheLabelTextAppliesAsItIsTypedAndEmptyIsTheOneOfTheStyle(self):
         self.openTab("Scale & text")
@@ -129,7 +130,7 @@ class EditingTest(SettingsDialogTestCase):
             self.button("Pick").invoke()
 
         self.assertEqual("#123456", chooser.call_args.kwargs["color"])
-        self.assertEqual("#010203", self.context.dialColor())
+        self.assertEqual("#010203", self.context.design().dialColor)
 
     def testClosingThePickerWithoutAColorChangesNothing(self):
         self.openTab("Design")
@@ -137,7 +138,7 @@ class EditingTest(SettingsDialogTestCase):
         with patch("src.ui.widgets.colorchooser.askcolor", return_value=(None, None)):
             self.button("Pick").invoke()
 
-        self.assertEqual("auto", self.context.dialColor())
+        self.assertEqual("auto", self.context.design().dialColor)
 
     def testAutoGivesAColorBackToTheStyle(self):
         self.context.setDesign(self.context.design().replacing(dialColor="#123456"))
@@ -145,7 +146,7 @@ class EditingTest(SettingsDialogTestCase):
 
         self.button("Auto").invoke()
 
-        self.assertEqual("auto", self.context.dialColor())
+        self.assertEqual("auto", self.context.design().dialColor)
 
 
 class ProfilesTest(SettingsDialogTestCase):
@@ -241,14 +242,14 @@ class ClosingTest(SettingsDialogTestCase):
     def testSaveKeepsTheChangesAndStopsThePreviews(self):
         self.button("Save").invoke()
 
-        self.assertEqual("line", self.context.needleStyle())
+        self.assertEqual("line", self.context.design().needleStyle)
         self.assertFalse(self.previews.demoActive())
         self.assertFalse(self.dialog.isOpen())
 
     def testCancelUndoesTheChangesAndStopsThePreviews(self):
         self.button("Cancel").invoke()
 
-        self.assertEqual("auto", self.context.needleStyle())
+        self.assertEqual("auto", self.context.design().needleStyle)
         self.assertFalse(self.previews.demoActive())
         self.assertFalse(self.dialog.isOpen())
 

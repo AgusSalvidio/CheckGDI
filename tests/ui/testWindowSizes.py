@@ -1,6 +1,7 @@
 import unittest
 
 from src.ui import windowSizes
+from tests.testResources.designTestResource import designTestResource
 
 
 class Showing:
@@ -8,13 +9,13 @@ class Showing:
 
     def __init__(self, viewStyle, gaugeStyle="classic"):
         self._viewStyle = viewStyle
-        self._gaugeStyle = gaugeStyle
+        self._design = designTestResource.designWith(gaugeStyle=gaugeStyle)
 
     def viewStyle(self):
         return self._viewStyle
 
-    def gaugeStyle(self):
-        return self._gaugeStyle
+    def design(self):
+        return self._design
 
 
 class WindowSizesTest(unittest.TestCase):

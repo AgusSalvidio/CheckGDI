@@ -3,6 +3,7 @@ import unittest
 from src.core.process import Process
 from src.ui import cards
 from tests.testResources.applicationContextTestResource import applicationContextTestResource
+from tests.testResources.designTestResource import designTestResource
 
 ABT = Process.composedOf(name="abt.exe", pid=10, description="ABT")
 BELL = Process.composedOf(name="bell.exe", pid=20, description="Bell")
@@ -31,7 +32,7 @@ class CardLayoutTest(unittest.TestCase):
         context = applicationContextTestResource.contextWith()
         before = cards.layoutOf(context, [ABT])
 
-        context.setGaugeStyle("retro")
+        designTestResource.change(context, gaugeStyle="retro")
 
         self.assertNotEqual(before, cards.layoutOf(context, [ABT]))
 

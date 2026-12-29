@@ -55,7 +55,7 @@ class WindowContextTest(unittest.TestCase):
     def testStartsWithTheDesignItWasGiven(self):
         window = WindowContext(FakeBase(), designTestResource.designWith(gaugeStyle="retro"))
 
-        self.assertEqual("retro", window.gaugeStyle())
+        self.assertEqual("retro", window.design().gaugeStyle)
         self.assertEqual(designTestResource.designWith(gaugeStyle="retro"), window.design())
 
     def testChangesStayInTheWindow(self):
@@ -63,18 +63,18 @@ class WindowContextTest(unittest.TestCase):
         first = WindowContext(FakeBase(), original)
         second = WindowContext(FakeBase(), original)
 
-        first.setGaugeStyle("jdm")
-        first.setNeedleThickness(2)
+        designTestResource.change(first, gaugeStyle="jdm")
+        designTestResource.change(first, needleThickness=2)
 
-        self.assertEqual(("jdm", 2.0), (first.gaugeStyle(), first.needleThickness()))
-        self.assertEqual(("classic", 1.0), (second.gaugeStyle(), second.needleThickness()))
+        self.assertEqual(("jdm", 2.0), (first.design().gaugeStyle, first.design().needleThickness))
+        self.assertEqual(("classic", 1.0), (second.design().gaugeStyle, second.design().needleThickness))
 
     def testZonesAreTheOnesOfTheWindowDesign(self):
         window = WindowContext(FakeBase(), designTestResource.defaultDesign())
 
-        window.setZones(window.zones().replacing(warnThreshold=5))
+        designTestResource.change(window, zones=window.design().zones.replacing(warnThreshold=5))
 
-        self.assertEqual(5, window.zones().warnThreshold)
+        self.assertEqual(5, window.design().zones.warnThreshold)
 
     def testItSharesWhatASeparateWindowNeedsFromTheApplication(self):
         base = FullBase()
@@ -99,21 +99,21 @@ class WindowContextTest(unittest.TestCase):
     def testCancellingAnEditSessionRestoresTheDesign(self):
         window = WindowContext(FakeBase(), designTestResource.defaultDesign())
         window.beginEditSession()
-        window.setGaugeStyle("jdm")
+        designTestResource.change(window, gaugeStyle="jdm")
 
         window.cancelEditSession()
 
-        self.assertEqual("classic", window.gaugeStyle())
+        self.assertEqual("classic", window.design().gaugeStyle)
 
     def testCommittingAnEditSessionKeepsTheChanges(self):
         window = WindowContext(FakeBase(), designTestResource.defaultDesign())
         window.beginEditSession()
-        window.setGaugeStyle("jdm")
+        designTestResource.change(window, gaugeStyle="jdm")
 
         window.commitEditSession()
         window.cancelEditSession()
 
-        self.assertEqual("jdm", window.gaugeStyle())
+        self.assertEqual("jdm", window.design().gaugeStyle)
 
 
 if __name__ == "__main__":

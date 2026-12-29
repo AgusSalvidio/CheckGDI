@@ -217,7 +217,7 @@ class MonitorWindow(tk.Tk):
         self._groupProcesses = [process for process, _ in results if not process.isSimulated()]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
-        squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.gaugeStyle())
+        squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.design().gaugeStyle)
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)
         self._showCards(results, singleGauge, bool(reading.results))

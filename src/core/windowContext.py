@@ -1,10 +1,9 @@
-from src.core.designAccess import DesignAccess
 from src.core.gaugeDesign import GaugeDesign
 from src.core.process import Process
 from src.core.zones import Zones
 
 
-class WindowContext(DesignAccess):
+class WindowContext:
     """What a detached process window knows: its own design (a copy of the one it was detached with), and
     the few settings it shares with the application context it belongs to. Profiles, changing the view
     style and detaching belong to the main window only."""

@@ -14,7 +14,7 @@ def viewOf(context) -> str:
     """Which view `context` shows: "bars", a "round" gauge or a wide "rect" band."""
     if context.viewStyle() != "gauge":
         return "bars"
-    return "rect" if gaugeStyles.isRectangular(context.gaugeStyle()) else "round"
+    return "rect" if gaugeStyles.isRectangular(context.design().gaugeStyle) else "round"
 
 
 def minimumSizeOf(view: str) -> tuple[int, int]:
