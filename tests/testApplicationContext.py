@@ -1,10 +1,10 @@
 import json
 import unittest
 
-from src.config.configManager import NEEDLE_THICKNESS_MAX
 from src.core.process import Process
 from src.core.zones import Zones
 from tests.testResources.applicationContextTestResource import applicationContextTestResource
+from tests.testResources.designTestResource import designTestResource
 
 
 class ApplicationContextTest(unittest.TestCase):
@@ -21,8 +21,8 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual(["Default"], context.profileNames())
         self.assertEqual("Default", context.activeProfile())
-        self.assertEqual("retro", context.gaugeStyle())
-        self.assertEqual(2.0, context.needleThickness())
+        self.assertEqual("retro", context.design().gaugeStyle)
+        self.assertEqual(2.0, context.design().needleThickness)
 
     def testSavedValuesWinOverTheEnvironment(self):
         context = self.contextWith(
@@ -32,22 +32,22 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual("gauge", context.viewStyle())
         self.assertEqual("Night", context.activeProfile())
-        self.assertEqual("jdm", context.gaugeStyle())
+        self.assertEqual("jdm", context.design().gaugeStyle)
 
     def testAProfileSavedBeforeAFieldExistedGetsTheEnvironmentValueForIt(self):
         context = self.contextWith(
             stored={"profiles": {"Old": {"gaugeStyle": "jdm"}}}, GAUGE_FONT_FAMILY="Consolas",
         )
 
-        self.assertEqual("jdm", context.gaugeStyle())
-        self.assertEqual("consolas", context.fontFamily())
+        self.assertEqual("jdm", context.design().gaugeStyle)
+        self.assertEqual("consolas", context.design().fontFamily)
 
     def testASettingsFileFromBeforeProfilesBecomesTheDefaultProfile(self):
         context = self.contextWith(stored={"gaugeStyle": "veglia", "needleStyle": "slim"})
 
         self.assertEqual(["Default"], context.profileNames())
-        self.assertEqual("veglia", context.gaugeStyle())
-        self.assertEqual("slim", context.needleStyle())
+        self.assertEqual("veglia", context.design().gaugeStyle)
+        self.assertEqual("slim", context.design().needleStyle)
 
     def testFallsBackToTheFirstProfileWhenTheActiveOneDoesNotExist(self):
         context = self.contextWith(stored={"activeProfile": "Gone", "profiles": {"Night": {}}})
@@ -58,13 +58,13 @@ class ApplicationContextTest(unittest.TestCase):
 
     def testCreatingAProfileCopiesTheCurrentValuesAndMakesItActive(self):
         context = self.contextWith()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.createProfile("Night")
 
         self.assertEqual(["Default", "Night"], context.profileNames())
         self.assertEqual("Night", context.activeProfile())
-        self.assertEqual("jdm", context.gaugeStyle())
+        self.assertEqual("jdm", context.design().gaugeStyle)
 
     def testCreatingAProfileIgnoresBlankAndRepeatedNames(self):
         context = self.contextWith()
@@ -77,11 +77,11 @@ class ApplicationContextTest(unittest.TestCase):
     def testChangesStayInTheProfileTheyWereMadeIn(self):
         context = self.contextWith()
         context.createProfile("Night")
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.setActiveProfile("Default")
 
-        self.assertEqual("classic", context.gaugeStyle())
+        self.assertEqual("classic", context.design().gaugeStyle)
 
     def testRenamingKeepsTheProfilePositionAndActiveSelection(self):
         context = self.contextWith(stored={"activeProfile": "B", "profiles": {"A": {}, "B": {}, "C": {}}})
@@ -111,21 +111,14 @@ class ApplicationContextTest(unittest.TestCase):
         context.deleteProfile("B")
 
         self.assertEqual("A", context.activeProfile())
-        self.assertEqual("retro", context.gaugeStyle())
-
-    def testNeedleThicknessIsClamped(self):
-        context = self.contextWith()
-
-        context.setNeedleThickness(99)
-
-        self.assertEqual(NEEDLE_THICKNESS_MAX, context.needleThickness())
+        self.assertEqual("retro", context.design().gaugeStyle)
 
     # ── Edit session ──────────────────────────────────────────────────────────
 
     def testEditsOutsideASessionAreWrittenRightAway(self):
         context = self.contextWith()
 
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         self.assertEqual("jdm", self.store.stored["profiles"]["Default"]["gaugeStyle"])
 
@@ -134,16 +127,16 @@ class ApplicationContextTest(unittest.TestCase):
         context.beginEditSession()
         savesBefore = self.store.saveCount
 
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
         context.createProfile("Night")
 
         self.assertEqual(savesBefore, self.store.saveCount)
-        self.assertEqual("jdm", context.gaugeStyle())
+        self.assertEqual("jdm", context.design().gaugeStyle)
 
     def testCommittingASessionWritesTheChanges(self):
         context = self.contextWith()
         context.beginEditSession()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.commitEditSession()
 
@@ -152,7 +145,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testCancellingASessionRestoresProfilesAndSelection(self):
         context = self.contextWith()
         context.beginEditSession()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
         context.createProfile("Night")
         context.setViewStyle("gauge")
 
@@ -160,14 +153,14 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual(["Default"], context.profileNames())
         self.assertEqual("Default", context.activeProfile())
-        self.assertEqual("classic", context.gaugeStyle())
+        self.assertEqual("classic", context.design().gaugeStyle)
         self.assertEqual("bars", context.viewStyle())
 
     def testCancellingASessionWritesNothing(self):
         context = self.contextWith()
         context.beginEditSession()
         savesBefore = self.store.saveCount
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.cancelEditSession()
 
@@ -178,7 +171,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testGeometryIsWrittenEvenWhileASessionIsOpenWithoutLeakingUncommittedEdits(self):
         context = self.contextWith()
         context.beginEditSession()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.setWindowGeometry("300x300+10+10")
 
@@ -188,7 +181,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testTheGeometrySurvivesEveryOtherSave(self):
         def committedEdit(context):
             context.beginEditSession()
-            context.setGaugeStyle("retro")
+            designTestResource.change(context, gaugeStyle="retro")
             context.commitEditSession()
 
         changes = {
@@ -221,7 +214,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testTheLastNameOfEachExecutableIsSavedStraightToDisk(self):
         context = self.contextWith()
         context.beginEditSession()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
 
@@ -232,7 +225,7 @@ class ApplicationContextTest(unittest.TestCase):
         context = self.contextWith()
         context.renameProcess(Process.composedOf(name="abt.exe", pid=10), "Caja 1")
 
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         self.assertEqual({"abt.exe": "Caja 1"}, self.store.stored["processLabels"])
 
@@ -241,7 +234,7 @@ class ApplicationContextTest(unittest.TestCase):
         newInstance = Process.composedOf(name="abt.exe", pid=77)
 
         self.assertEqual("Caja 1", context.suggestedNameFor(newInstance))
-        context.acceptSuggestedName(newInstance)
+        context.renameProcess(newInstance, "Caja 1")
 
         self.assertEqual("Caja 1", context.displayNameFor(newInstance))
         self.assertIsNone(context.suggestedNameFor(newInstance))
@@ -267,20 +260,20 @@ class ApplicationContextTest(unittest.TestCase):
         abt = Process.composedOf(name="abt.exe", pid=10)
         context.detach(abt)
 
-        context.windowContextFor(abt).setGaugeStyle("jdm")
-        self.assertEqual("classic", context.gaugeStyle())
-        context.setGaugeStyle("retro")
-        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+        designTestResource.change(context.windowContextFor(abt), gaugeStyle="jdm")
+        self.assertEqual("classic", context.design().gaugeStyle)
+        designTestResource.change(context, gaugeStyle="retro")
+        self.assertEqual("jdm", context.windowContextFor(abt).design().gaugeStyle)
 
     def testDetachingTwiceKeepsTheWindowAndItsDesign(self):
         context = self.contextWith()
         abt = Process.composedOf(name="abt.exe", pid=10)
         context.detach(abt)
-        context.windowContextFor(abt).setGaugeStyle("jdm")
+        designTestResource.change(context.windowContextFor(abt), gaugeStyle="jdm")
 
         context.detach(abt)
 
-        self.assertEqual("jdm", context.windowContextFor(abt).gaugeStyle())
+        self.assertEqual("jdm", context.windowContextFor(abt).design().gaugeStyle)
 
     def testReattachingBringsTheProcessBackToTheGroup(self):
         context = self.contextWith()
@@ -346,7 +339,7 @@ class ApplicationContextTest(unittest.TestCase):
     def testTheRememberedWindowsAreNotPartOfTheEditSession(self):
         context = self.contextWith()
         context.beginEditSession()
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         context.detach(Process.composedOf(name="abt.exe", pid=10))
 
@@ -380,7 +373,7 @@ class ApplicationContextTest(unittest.TestCase):
 
         context.loadedProcesses()
 
-        self.assertEqual("retro", context.windowContextFor(abt).gaugeStyle())
+        self.assertEqual("retro", context.windowContextFor(abt).design().gaugeStyle)
 
     def testTheMemoryIsOnlyRestoredOnce(self):
         context = self.contextWith(stored={"detachedWindows": {"abt.exe": 1}})
@@ -418,7 +411,7 @@ class ApplicationContextTest(unittest.TestCase):
         context.setRememberDetached(False)
         context.detach(Process.composedOf(name="abt.exe", pid=10))
 
-        context.setGaugeStyle("jdm")
+        designTestResource.change(context, gaugeStyle="jdm")
 
         self.assertEqual({"abt.exe": 1}, self.store.stored["detachedWindows"])
         self.assertIs(False, self.store.stored["rememberDetached"])
@@ -482,16 +475,15 @@ class ApplicationContextTest(unittest.TestCase):
 
         self.assertEqual(["an event"], self.notifier.published)
 
-    def testThresholdsComeFromTheEnvironmentAndNotFromTheProfile(self):
-        context = self.contextWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000")
+    def testTheNotificationThresholdComesFromTheEnvironment(self):
+        context = self.contextWith(GDI_CRITICAL_THRESHOLD="9000")
 
-        self.assertEqual(8000, context.gdiWarnThreshold())
         self.assertEqual(9000, context.gdiCriticalThreshold())
 
     # ── Zones ─────────────────────────────────────────────────────────────────
 
     def testZonesStartFromTheEnvironment(self):
-        zones = self.contextWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000").zones()
+        zones = self.contextWith(GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000").design().zones
 
         self.assertEqual((8000, 9000), (zones.warnThreshold, zones.criticalThreshold))
 
@@ -501,7 +493,7 @@ class ApplicationContextTest(unittest.TestCase):
             GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
         )
 
-        self.assertEqual(8000, context.zones().warnThreshold)
+        self.assertEqual(8000, context.design().zones.warnThreshold)
 
     def testSavedZonesWinOverTheEnvironmentValueByValue(self):
         context = self.contextWith(
@@ -509,32 +501,32 @@ class ApplicationContextTest(unittest.TestCase):
             GDI_WARN_THRESHOLD="8000", GDI_CRITICAL_THRESHOLD="9000",
         )
 
-        self.assertEqual("#abcdef", context.zones().warnColor)
-        self.assertEqual(8000, context.zones().warnThreshold)
+        self.assertEqual("#abcdef", context.design().zones.warnColor)
+        self.assertEqual(8000, context.design().zones.warnThreshold)
 
     def testChangedZonesAreSavedAsPlainValuesAndReloaded(self):
         context = self.contextWith()
-        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+        designTestResource.change(context, zones=Zones(10, 20, "#111111", "#222222", "#333333"))
 
         json.dumps(self.store.stored)  # must be serializable, like the real file
         reloaded = applicationContextTestResource.contextWith(settingsStore=self.store)
 
-        self.assertEqual(Zones(10, 20, "#111111", "#222222", "#333333"), reloaded.zones())
+        self.assertEqual(Zones(10, 20, "#111111", "#222222", "#333333"), reloaded.design().zones)
 
     def testZonesStayInTheProfileTheyWereChangedIn(self):
         context = self.contextWith()
-        original = context.zones()
+        original = context.design().zones
         context.createProfile("Night")
-        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+        designTestResource.change(context, zones=Zones(10, 20, "#111111", "#222222", "#333333"))
 
         context.setActiveProfile("Default")
 
-        self.assertEqual(original, context.zones())
+        self.assertEqual(original, context.design().zones)
 
     def testChangingZonesDoesNotChangeTheNotificationThreshold(self):
         context = self.contextWith(GDI_CRITICAL_THRESHOLD="9000")
 
-        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+        designTestResource.change(context, zones=Zones(10, 20, "#111111", "#222222", "#333333"))
 
         self.assertEqual(9000, context.gdiCriticalThreshold())
 
@@ -553,12 +545,12 @@ class ApplicationContextTest(unittest.TestCase):
 
         saved = self.store.stored["profiles"]["Default"]
         self.assertEqual(("#303030", "retro"), (saved["bezelDarkColor"], saved["gaugeStyle"]))
-        self.assertEqual("retro", context.gaugeStyle())
+        self.assertEqual("retro", context.design().gaugeStyle)
 
     def testTheDefaultZonesIgnoreWhatTheProfileChangedAndComeFromTheEnvironment(self):
         context = self.contextWith(GDI_WARN_THRESHOLD="500", GDI_CRITICAL_THRESHOLD="900")
 
-        context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
+        designTestResource.change(context, zones=Zones(10, 20, "#111111", "#222222", "#333333"))
 
         self.assertEqual(500, context.defaultZones().warnThreshold)
         self.assertEqual(900, context.defaultZones().criticalThreshold)

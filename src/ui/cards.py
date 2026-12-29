@@ -73,7 +73,7 @@ class BarCard:
         # GDI count — packed first so it always keeps its space when resizing
         self._countLabel = tk.Label(
             top, text=str(count),
-            bg=colors.card, fg=context.zones().colorFor(count),
+            bg=colors.card, fg=context.design().zones.colorFor(count),
             font=(colors.font, 16, "bold"), anchor="e",
         )
         self._countLabel.pack(side="right", anchor="center")
@@ -93,7 +93,7 @@ class BarCard:
 
     def show(self, count: int) -> None:
         self._count = count
-        self._countLabel.configure(text=str(count), fg=self._context.zones().colorFor(count))
+        self._countLabel.configure(text=str(count), fg=self._context.design().zones.colorFor(count))
         self._drawBar()
 
     def _drawBar(self) -> None:
@@ -101,7 +101,7 @@ class BarCard:
             return
         context = self._context
         drawBar(
-            self._bar, min(self._count / context.gdiMax(), 1.0), context.zones().colorFor(self._count),
+            self._bar, min(self._count / context.gdiMax(), 1.0), context.design().zones.colorFor(self._count),
             context.showPercentage(), self._colors,
         )
 

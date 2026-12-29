@@ -33,6 +33,7 @@ class MonitorWindow(tk.Tk):
             fallbackIntervalMs=lambda: context.pollInterval() * 1000,
         )
         self._processWindows: dict[int, ProcessWindow] = {}
+        self._liveResults: list[tuple[Process, int]] = []  # the last reading of the real processes
         self._cards: list = []
         self._cardsLayout: tuple | None = None
         self._geometrySaveAfterId: str | None = None
@@ -162,6 +163,9 @@ class MonitorWindow(tk.Tk):
         if self._geometrySaveAfterId is not None:
             self.after_cancel(self._geometrySaveAfterId)
             self._geometrySaveAfterId = None
+        if self._afterId is not None:
+            self.after_cancel(self._afterId)
+            self._afterId = None
         self._saveGeometry()
         self.destroy()
 
@@ -204,13 +208,16 @@ class MonitorWindow(tk.Tk):
 
         reading = self._sources.read()
         if not reading.simulated:
-            # A preview shows only its made-up process: the separate windows keep their place and last count.
-            self._syncProcessWindows(reading.results)
+            self._liveResults = reading.results
+        # A preview only reads its made-up process: the separate windows keep the last count of their own, but they
+        # can still be closed or change their design.
+        self._syncProcessWindows(self._liveResults)
         results = [(process, count) for process, count in reading.results if not self._context.isDetached(process)]
-        self._groupProcesses = [process for process, _ in results]
+        # The made-up process of the previews has no name to keep: it would be saved to disk.
+        self._groupProcesses = [process for process, _ in results if not process.isSimulated()]
         singleGauge = len(results) == 1 and self._context.viewStyle() == "gauge"
         self.title(self._context.windowTitleFor([process for process, _ in results]))
-        squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.gaugeStyle())
+        squareLock = singleGauge and not gaugeStyles.isRectangular(self._context.design().gaugeStyle)
         self._applyAspectLock(squareLock)
         self._setCompactMode(singleGauge)
         self._showCards(results, singleGauge, bool(reading.results))

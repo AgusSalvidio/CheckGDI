@@ -5,7 +5,6 @@ from src.notifications.notifiableEvent import NotifiableEvent
 from src.notifications.notifiers import notifierFor
 from src.core.process import Process
 from src.core.processLabels import ProcessLabels
-from src.core.designAccess import DesignAccess
 from src.core.detachedWindows import DetachedWindows
 from src.core.gaugeDesign import GaugeDesign
 from src.core.profiles import Profiles
@@ -15,7 +14,7 @@ from src.core.zones import Zones
 APP_TITLE = "GDI Monitor"
 
 
-class ApplicationContext(DesignAccess):
+class ApplicationContext:
     def __init__(self, processManager=None, configManager=None, notifier=None, settingsStore=None):
         self._processManager = processManager or processManagerFor()
         self._configManager = configManager or ConfigManager()
@@ -136,24 +135,14 @@ class ApplicationContext(DesignAccess):
 
     def renameProcess(self, process: Process, name: str) -> None:
         self._processLabels.rename(process, name)
-        self._saveLabels()
+        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
 
     def suggestedNameFor(self, process: Process) -> str | None:
         return self._processLabels.suggestionFor(process)
 
-    def acceptSuggestedName(self, process: Process) -> None:
-        self._processLabels.acceptSuggestion(process)
-        self._saveLabels()
-
-    def _saveLabels(self) -> None:
-        self._saveStraightToDisk("processLabels", self._processLabels.toDict())
-
     # ── Thresholds ────────────────────────────────────────────────────────────
 
-    # Notifications read these straight from the environment; the visual zones live in the profile.
-    def gdiWarnThreshold(self) -> int:
-        return self._configManager.gdiWarnThreshold()
-
+    # Notifications read it straight from the environment; the visual zones live in the profile.
     def gdiCriticalThreshold(self) -> int:
         return self._configManager.gdiCriticalThreshold()
 

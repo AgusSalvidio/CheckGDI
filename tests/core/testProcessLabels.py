@@ -72,22 +72,6 @@ class SuggestionTest(unittest.TestCase):
 
         self.assertEqual("Caja 2", labels.suggestionFor(process(20)))
 
-    def testAcceptingTheSuggestionNamesTheProcess(self):
-        labels = ProcessLabels()
-        labels.rename(process(10), "Caja 1")
-
-        labels.acceptSuggestion(process(20))
-
-        self.assertEqual("Caja 1", labels.nameFor(process(20)))
-        self.assertIsNone(labels.suggestionFor(process(20)))
-
-    def testAcceptingWithoutASuggestionChangesNothing(self):
-        labels = ProcessLabels()
-
-        labels.acceptSuggestion(process(20))
-
-        self.assertIsNone(labels.nameFor(process(20)))
-
 
 class LifetimeTest(unittest.TestCase):
     def testTheNameOfAProcessThatIsGoneIsForgottenButItStaysAsASuggestion(self):

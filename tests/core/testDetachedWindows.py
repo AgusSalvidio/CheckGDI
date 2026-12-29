@@ -21,14 +21,14 @@ class DetachingTest(unittest.TestCase):
 
         self.assertTrue(detached.isDetached(ABT))
         self.assertFalse(detached.isDetached(BELL))
-        self.assertEqual("retro", detached.windowContextFor(ABT).gaugeStyle())
+        self.assertEqual("retro", detached.windowContextFor(ABT).design().gaugeStyle)
 
     def testDetachingTwiceKeepsTheFirstWindow(self):
         detached = windows()
         detached.detach(ABT, designTestResource.designWith(gaugeStyle="retro"))
 
         self.assertFalse(detached.detach(ABT, designTestResource.designWith(gaugeStyle="aston")))
-        self.assertEqual("retro", detached.windowContextFor(ABT).gaugeStyle())
+        self.assertEqual("retro", detached.windowContextFor(ABT).design().gaugeStyle)
 
     def testTheSimulatedProcessOfThePreviewsIsNeverDetached(self):
         detached = windows()
@@ -78,7 +78,7 @@ class RememberingTest(unittest.TestCase):
         detached.keepOnly([OTHER_ABT, BELL, ABT], designTestResource.designWith(gaugeStyle="retro"))
 
         self.assertEqual((True, False, False), tuple(detached.isDetached(p) for p in (ABT, OTHER_ABT, BELL)))
-        self.assertEqual("retro", detached.windowContextFor(ABT).gaugeStyle())
+        self.assertEqual("retro", detached.windowContextFor(ABT).design().gaugeStyle)
 
     def testTheRememberedWindowsAreRestoredOnlyOnce(self):
         detached = windows(remembered={"abt.exe": 1})

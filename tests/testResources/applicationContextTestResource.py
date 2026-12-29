@@ -21,6 +21,7 @@ class RecordingProcessManager:
     """Stands in for Win32: runs the processes it is given, and keeps the names it was asked for."""
 
     def __init__(self):
+        self.gdiCount = 42
         self.namesAsked = None
         self.running = []
 
@@ -29,7 +30,7 @@ class RecordingProcessManager:
         return list(self.running)
 
     def gdiCountFor(self, process):
-        return 42
+        return self.gdiCount
 
 
 class RecordingNotifier:

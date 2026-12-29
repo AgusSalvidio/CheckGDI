@@ -85,7 +85,6 @@ src/
     resultSources.py        Real processes or the Testing simulations
     refreshCycle.py         Keeps refreshing even when a refresh fails
     gaugeDesign.py          Everything a profile decides about how the gauge looks
-    designAccess.py         Reads and changes single values of a design
     profiles.py             The saved designs by name, and the active one
     zones.py                The three color zones and the thresholds between them
     processLabels.py        Process names and suggestions for new instances

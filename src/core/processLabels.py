@@ -28,11 +28,6 @@ class ProcessLabels:
             return None
         return self._lastNameByExecutable.get(process.name)
 
-    def acceptSuggestion(self, process: Process) -> None:
-        suggestion = self.suggestionFor(process)
-        if suggestion is not None:
-            self.rename(process, suggestion)
-
     def keepOnly(self, alive: list[Process]) -> None:
         """Forgets the names of the processes that are gone: their PID may be reused by another process."""
         alivePids = {process.pid for process in alive}
