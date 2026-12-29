@@ -24,8 +24,18 @@ class SettingsStore:
             return {}
 
     def save(self, values: dict) -> None:
+        """Writes a whole new file next to the old one and only then puts it in its place, so a save that fails
+        half way (a crash, a full disk, a value that is not JSON) leaves the previous settings as they were."""
+        temporary = f"{self._path}.tmp"
         try:
-            with open(self._path, "w", encoding="utf-8") as file:
-                json.dump(values, file, indent=2)
+            try:
+                with open(temporary, "w", encoding="utf-8") as file:
+                    json.dump(values, file, indent=2)
+                    file.flush()
+                    os.fsync(file.fileno())
+                os.replace(temporary, self._path)
+            finally:
+                if os.path.exists(temporary):
+                    os.remove(temporary)
         except OSError:
             pass
