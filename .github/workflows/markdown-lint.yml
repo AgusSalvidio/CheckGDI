@@ -1,0 +1,14 @@
+name: Markdown Lint
+on: [push,pull_request,workflow_dispatch]
+jobs:
+  remark-lint:
+    name: runner / markdownlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: markdownlint
+        uses: reviewdog/action-markdownlint@75adfd11b700cea77130d08584e2706152ab28fd # v0.34.2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          fail_level: error
+          reporter: github-pr-review
