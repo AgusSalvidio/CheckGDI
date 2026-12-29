@@ -1,12 +1,12 @@
 """Small, reusable Tkinter widget builders shared by the settings dialog (and anywhere
-else a themed collapsible section / radio group / color picker / slider is needed)."""
+else a themed dropdown / color picker / slider / text or number row is needed)."""
 
 import re
 import tkinter as tk
 from tkinter import colorchooser
 from typing import Callable, Iterable
 
-from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER, FG_MUTED
+from src.ui.palette import BG_DARK, BG_CARD, FG_HEADER
 
 ROW_LABEL_WIDTH = 15
 
@@ -26,53 +26,9 @@ FONT_CHOICES = (
 )
 
 
-def addCollapsible(parent: tk.Widget, title: str, expanded: bool = False) -> tk.Frame:
-    header = tk.Frame(parent, bg=BG_DARK)
-    header.pack(fill="x", pady=(10, 0))
-
-    content = tk.Frame(parent, bg=BG_DARK)
-
-    def toggle() -> None:
-        if content.winfo_ismapped():
-            content.pack_forget()
-            toggleBtn.configure(text="▸")
-        else:
-            content.pack(fill="x", after=header)
-            toggleBtn.configure(text="▾")
-
-    toggleBtn = tk.Button(
-        header, text=("▾" if expanded else "▸"), command=toggle,
-        bg=BG_DARK, fg=FG_MUTED, activebackground=BG_DARK, activeforeground=FG_HEADER,
-        font=("Consolas", 9), relief="flat", bd=0, width=2, cursor="hand2",
-    )
-    toggleBtn.pack(side="left")
-
-    tk.Label(
-        header, text=title, bg=BG_DARK, fg=FG_HEADER,
-        font=("Consolas", 9, "bold"), anchor="w",
-    ).pack(side="left", fill="x", expand=True)
-
-    if expanded:
-        content.pack(fill="x", after=header)
-
-    return content
-
-
-def addRadioGroup(parent: tk.Widget, variable: tk.Variable, options: Iterable[tuple[str, str]],
-                   command: Callable[[], None]) -> None:
-    for value, label in options:
-        tk.Radiobutton(
-            parent, text=label, value=value, variable=variable, command=command,
-            bg=BG_DARK, fg=FG_HEADER, selectcolor=BG_CARD, activebackground=BG_DARK,
-            activeforeground=FG_HEADER, font=("Consolas", 9), anchor="w", padx=16,
-            highlightthickness=0,
-        ).pack(fill="x")
-
-
 def addDropdown(parent: tk.Widget, variable: tk.Variable, options: Iterable[tuple[str, str]],
                  command: Callable[[], None]) -> None:
-    """Same purpose as addRadioGroup (pick one of N values) but as a compact dropdown
-    instead of a stacked list of bullets — better for longer option lists."""
+    """Picks one of N values from a compact dropdown that shows each value's label."""
     optionsList = list(options)
     labelByValue = dict(optionsList)
     valueByLabel = {label: value for value, label in optionsList}

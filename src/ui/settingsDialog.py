@@ -10,7 +10,7 @@ from src.ui.palette import BG_DARK, BG_CARD, BAR_BG, FG_HEADER, FG_MUTED, COLOR_
 from src.ui.widgets import (
     addDropdown, addColorPickerRow, addSliderRow, addFontPickerRow, addNumberRow, addTextRow, addCheckRow,
 )
-from src.ui import gaugeColors, gaugeStyles
+from src.ui import gaugeColors, gaugeStyles, needleStyles
 
 FIXED_SIM_RESOLUTION = 10
 
@@ -216,12 +216,7 @@ class SettingsDialog:
 
         needleFrame = tk.Frame(content, bg=BG_DARK)
         self._sectionTitle(needleFrame, "Needle")
-        addDropdown(
-            needleFrame, needleVar,
-            (("auto", "Auto (style default)"), ("classic", "Classic"), ("sport", "Sport"), ("twin", "Twin rail"),
-             ("line", "Line"), ("slim", "Slim (moto)")),
-            applyNeedle,
-        )
+        addDropdown(needleFrame, needleVar, needleStyles.choices(), applyNeedle)
         self._colorRow(needleFrame, "Color", "needleColor")
         self._colorRow(needleFrame, "Tail", "needleTailColor")
         self._colorRow(needleFrame, "Hub ring", "hubRingColor")

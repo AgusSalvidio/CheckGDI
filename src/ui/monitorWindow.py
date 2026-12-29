@@ -3,20 +3,18 @@ import tkinter as tk
 
 from src.ui.palette import BG_DARK, FG_HEADER, FG_EMPTY
 from src.ui import cards
-from src.ui import gaugeStyles
+from src.ui import gaugeStyles, windowSizes
 from src.ui.settingsDialog import SettingsDialog
 from src.ui.processWindow import ProcessWindow
 from src.ui.renameDialog import RenameDialog
 from src.ui.toolButtons import ToolButtons
+from src.applicationContext import APP_TITLE
 from src.core.process import Process
 from src.core.processChecker import ProcessChecker
 from src.core.refreshCycle import RefreshCycle
 from src.core.resultSources import ResultSources
 
 GEOMETRY_SAVE_DELAY_MS = 600
-BARS_VIEW_MINSIZE = (280, 100)
-GAUGE_VIEW_MINSIZE = (140, 140)  # square, so it doesn't fight the single-gauge square enforcement
-RECT_GAUGE_VIEW_MINSIZE = (280, 120)  # wide horizontal band styles (e.g. jdm), no aspect lock
 
 
 class MonitorWindow(tk.Tk):
@@ -39,10 +37,10 @@ class MonitorWindow(tk.Tk):
         self._cardsLayout: tuple | None = None
         self._geometrySaveAfterId: str | None = None
 
-        self.title("GDI Monitor")
+        self.title(APP_TITLE)
         self.attributes("-topmost", True)
         self.resizable(True, True)
-        self.minsize(*BARS_VIEW_MINSIZE)
+        self.minsize(*windowSizes.minimumSizeOf(windowSizes.viewOf(context)))
         self.configure(bg=BG_DARK)
 
         self._aspectLocked = False
@@ -69,7 +67,7 @@ class MonitorWindow(tk.Tk):
 
         tk.Label(
             self._header,
-            text="GDI Monitor",
+            text=APP_TITLE,
             bg=BG_DARK, fg=FG_HEADER,
             font=("Consolas", 11, "bold"),
             anchor="w", pady=8, padx=12,
@@ -114,15 +112,11 @@ class MonitorWindow(tk.Tk):
     def _renderProcess(self, process: Process, count: int, compact: bool):
         # The made-up process of the previews has no window of its own to go to.
         onDetach = None if process.isSimulated() else lambda: self._detach(process)
+        self.minsize(*windowSizes.minimumSizeOf(windowSizes.viewOf(self._context)))
         if self._context.viewStyle() == "gauge":
-            if gaugeStyles.isRectangular(self._context.gaugeStyle()):
-                self.minsize(*RECT_GAUGE_VIEW_MINSIZE)
-            else:
-                self.minsize(*GAUGE_VIEW_MINSIZE)
             return cards.GaugeCard(
                 self._body, process, count, self._context, compact=compact, onDetach=onDetach,
             )
-        self.minsize(*BARS_VIEW_MINSIZE)
         return cards.BarCard(self._body, process, count, self._context, onDetach=onDetach)
 
     def _applyAspectLock(self, singleGauge: bool) -> None:

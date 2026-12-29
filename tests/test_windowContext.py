@@ -14,6 +14,43 @@ class FakeBase:
         return "gauge"
 
 
+class FullBase(FakeBase):
+    """An application context with what a separate window shares, and what belongs to the main window only."""
+
+    def displayNameFor(self, process):
+        return f"named {process}"
+
+    def nameOf(self, process):
+        return f"name of {process}"
+
+    def suggestedNameFor(self, process):
+        return f"suggestion for {process}"
+
+    def renameProcess(self, process, name):
+        self.renamed = (process, name)
+
+    def showBar(self):
+        return True
+
+    def showPercentage(self):
+        return False
+
+    def defaultZones(self):
+        return "default zones"
+
+    def setViewStyle(self, viewStyle):
+        raise AssertionError("a separate window must not change the view of the app")
+
+    def profileNames(self):
+        return ["Default"]
+
+    def setActiveProfile(self, name):
+        raise AssertionError("a separate window must not switch profiles")
+
+    def detach(self, process):
+        raise AssertionError("a separate window must not detach processes")
+
+
 def design(**changes):
     return ConfigManager(environment={}).gaugeDesign().replacing(**changes)
 
@@ -43,11 +80,25 @@ class WindowContextTest(unittest.TestCase):
 
         self.assertEqual(5, window.zones().warnThreshold)
 
-    def testSharedSettingsComeFromTheApplication(self):
-        window = WindowContext(FakeBase(), design())
+    def testItSharesWhatASeparateWindowNeedsFromTheApplication(self):
+        base = FullBase()
+        window = WindowContext(base, design())
 
-        self.assertEqual(10000, window.gdiMax())
-        self.assertEqual("gauge", window.viewStyle())
+        window.renameProcess("abt", "Caja 1")
+
+        self.assertEqual(
+            ("named abt", "name of abt", "suggestion for abt", 10000, "gauge", True, False, "default zones"),
+            (window.displayNameFor("abt"), window.nameOf("abt"), window.suggestedNameFor("abt"), window.gdiMax(),
+             window.viewStyle(), window.showBar(), window.showPercentage(), window.defaultZones()),
+        )
+        self.assertEqual(("abt", "Caja 1"), base.renamed)
+
+    def testItDoesNotOfferWhatOnlyTheMainWindowDoes(self):
+        window = WindowContext(FullBase(), design())
+
+        for name in ("setViewStyle", "profileNames", "setActiveProfile", "detach"):
+            with self.subTest(message=name):
+                self.assertFalse(hasattr(window, name))
 
     def testCancellingAnEditSessionRestoresTheDesign(self):
         window = WindowContext(FakeBase(), design())
