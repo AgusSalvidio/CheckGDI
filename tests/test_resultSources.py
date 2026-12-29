@@ -169,5 +169,28 @@ class FixedTest(unittest.TestCase):
         self.assertEqual(REAL, fixed.read().results)
 
 
+class StopPreviewsTest(unittest.TestCase):
+    def testGoesBackToTheRealProcessesFromEveryPreview(self):
+        previewing = sources()
+        previewing.setDemo(True)
+        previewing.setFixed(True, 777)
+        previewing.startHoldRev()
+
+        previewing.stopPreviews()
+        reading = previewing.read()
+
+        self.assertEqual(REAL, reading.results)
+        self.assertEqual(POLL_MS, reading.intervalMs)
+        self.assertIsNone(reading.note)
+
+    def testKeepsTheChosenFixedValueForNextTime(self):
+        previewing = sources()
+        previewing.setFixed(True, 300)
+
+        previewing.stopPreviews()
+
+        self.assertEqual((False, 300), previewing.fixed())
+
+
 if __name__ == "__main__":
     unittest.main()

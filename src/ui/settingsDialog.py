@@ -75,13 +75,20 @@ class SettingsDialog:
 
     def _commit(self) -> None:
         self._context.commitEditSession()
+        self._stopPreviews()
         self._onChange()
         self._closeWindow()
 
     def _cancel(self) -> None:
         self._context.cancelEditSession()
+        self._stopPreviews()
         self._onChange()
         self._closeWindow()
+
+    def _stopPreviews(self) -> None:
+        # A preview left on would keep showing made-up numbers, with no notifications, after the dialog closes.
+        if self._previews is not None:
+            self._previews.stopPreviews()
 
     def _closeWindow(self) -> None:
         if self.isOpen():

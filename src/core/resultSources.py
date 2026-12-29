@@ -112,3 +112,10 @@ class ResultSources:
 
     def fixed(self) -> tuple[bool, int]:
         return self._fixedActive, self._fixedValue
+
+    def stopPreviews(self) -> None:
+        """Back to the real processes. The fixed value is kept for the next time it is turned on."""
+        self.setDemo(False)
+        self._holdActive = False
+        self._holdPressed = False
+        self._fixedActive = False
