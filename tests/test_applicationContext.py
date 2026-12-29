@@ -1,59 +1,18 @@
 import json
 import unittest
 
-from src.applicationContext import ApplicationContext
-from src.config.configManager import ConfigManager, NEEDLE_THICKNESS_MAX
+from src.config.configManager import NEEDLE_THICKNESS_MAX
 from src.core.process import Process
 from src.core.zones import Zones
-
-
-class InMemorySettingsStore:
-    """Stands in for the disk: keeps what would have been written."""
-
-    def __init__(self, stored=None):
-        self.stored = stored or {}
-        self.saveCount = 0
-
-    def load(self):
-        return dict(self.stored)
-
-    def save(self, values):
-        self.stored = dict(values)
-        self.saveCount += 1
-
-
-class RecordingProcessManager:
-    def __init__(self):
-        self.namesAsked = None
-        self.running = []
-
-    def processesNamed(self, names):
-        self.namesAsked = names
-        return list(self.running)
-
-    def gdiCountFor(self, process):
-        return 42
-
-
-class RecordingNotifier:
-    def __init__(self):
-        self.published = []
-
-    def publish(self, event):
-        self.published.append(event)
+from tests.testResources.applicationContextTestResource import applicationContextTestResource
 
 
 class ApplicationContextTest(unittest.TestCase):
     def contextWith(self, stored=None, **environment):
-        self.store = InMemorySettingsStore(stored)
-        self.processManager = RecordingProcessManager()
-        self.notifier = RecordingNotifier()
-        return ApplicationContext(
-            processManager=self.processManager,
-            configManager=ConfigManager(environment=environment),
-            notifier=self.notifier,
-            settingsStore=self.store,
-        )
+        self.store = applicationContextTestResource.settingsStore(stored)
+        self.processManager = applicationContextTestResource.processManager()
+        self.notifier = applicationContextTestResource.notifier()
+        return applicationContextTestResource.contextWith(environment, self.store, self.processManager, self.notifier)
 
     # ── Starting values ───────────────────────────────────────────────────────
 
@@ -558,10 +517,7 @@ class ApplicationContextTest(unittest.TestCase):
         context.setZones(Zones(10, 20, "#111111", "#222222", "#333333"))
 
         json.dumps(self.store.stored)  # must be serializable, like the real file
-        reloaded = ApplicationContext(
-            processManager=self.processManager, configManager=ConfigManager(environment={}),
-            notifier=self.notifier, settingsStore=self.store,
-        )
+        reloaded = applicationContextTestResource.contextWith(settingsStore=self.store)
 
         self.assertEqual(Zones(10, 20, "#111111", "#222222", "#333333"), reloaded.zones())
 
@@ -618,10 +574,7 @@ class ApplicationContextTest(unittest.TestCase):
         self.assertEqual(changed, self.reloadedFrom(self.store).design())
 
     def reloadedFrom(self, store):
-        return ApplicationContext(
-            processManager=RecordingProcessManager(), configManager=ConfigManager(environment={}),
-            notifier=RecordingNotifier(), settingsStore=store,
-        )
+        return applicationContextTestResource.contextWith(settingsStore=store)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 from src.config.configManager import ConfigManager
 from src.core.zones import Zones
 from src.ui import gaugeColors, gaugeWidget
-from tests.test_gaugeColors import contextFor
+from tests.testResources.applicationContextTestResource import applicationContextTestResource
 
 TICKS, CHOSEN = "#101010", "#123456"
 # Zones past the end of the scale, so no tick takes a zone color.
@@ -47,7 +47,7 @@ class MajorTickSettingTest(unittest.TestCase):
         self.assertEqual("#111111", configured.majorTickColor)
 
     def testItsSwatchFollowsTheTickColor(self):
-        context = contextFor("classic", tickColor="#222222")
+        context = applicationContextTestResource.contextStyled("classic", tickColor="#222222")
 
         self.assertEqual("#222222", gaugeColors.resolvedColor(context, "majorTickColor"))
 
