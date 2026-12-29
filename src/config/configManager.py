@@ -24,6 +24,7 @@ AUTO_DESIGN_KEYS = {
     "needleTailColor": "GAUGE_NEEDLE_TAIL_COLOR",
     "innerRingColor": "GAUGE_INNER_RING_COLOR",
     "labelColor": "GAUGE_LABEL_COLOR",
+    "readoutBoxColor": "GAUGE_READOUT_BOX_COLOR",
     "litColor": "GAUGE_LIT_COLOR",
     "unlitColor": "GAUGE_UNLIT_COLOR",
     "ledOnColor": "GAUGE_LED_ON_COLOR",

@@ -6,7 +6,6 @@ from src.ui.gauges.dialScale import DialScale
 from src.ui.gauges.drawing import MAJOR_STEPS, blend, flat, hexToRgb, point, scaleNumber
 from src.ui.gauges.gaugeStyle import RoundGauge
 from src.ui.gauges.look import Look
-from src.ui.needleStyles import NeedleColors, NeedlePose, needleOf
 
 GLOW_RINGS = 16
 MINOR_DIVISIONS = 10  # each minor tick is 1/10th of a major step (100 GDIs when major = 1000)
@@ -116,14 +115,7 @@ class AnalogGauge(RoundGauge):
         self._drawReadout(
             canvas, look, cx, cy + faceRadius * spec.readoutYRatio, count, faceRadius * spec.numberFontRatio, 8,
         )
-        needleOf(design.orDefault("needleStyle", spec.needleStyle)).draw(
-            canvas,
-            NeedlePose(cx, cy, scale.angleOf(count), faceRadius * spec.needleLengthRatio, design.needleThickness),
-            NeedleColors(
-                look.color("needleColor"), look.color("needleTailColor"), look.color("accentColor"),
-                look.color("numberColor"),
-            ),
-        )
+        self._drawNeedle(canvas, scale, count, faceRadius * spec.needleLengthRatio, spec.needleStyle, look)
         self._drawHub(canvas, cx, cy, faceRadius * spec.hubRadiusRatio, look)
 
     # ── Face ──────────────────────────────────────────────────────────────────

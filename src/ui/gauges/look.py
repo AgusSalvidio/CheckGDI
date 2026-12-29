@@ -31,3 +31,7 @@ class Look:
     def zoneColor(self, value: float, safeColor: str | None = None) -> str:
         """The color of the zone the value is in, or the accent for every value in mono mode."""
         return self.color("accentColor") if self.isMono() else self.design.zones.colorFor(value, safeColor)
+
+    def readoutBoxColor(self, count: float) -> str:
+        """The box behind the count, in the styles that have one: the color of its zone unless the design picks one."""
+        return self.design.orDefault("readoutBoxColor", self.zoneColor(count))

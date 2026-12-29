@@ -49,6 +49,7 @@ class GaugeDesign:
     showGlow: bool = True
     glowColor: str = "auto"
     majorTickColor: str = "auto"
+    readoutBoxColor: str = "auto"
     cardColor: str = "auto"
     cardTextColor: str = "auto"
     cardMutedColor: str = "auto"

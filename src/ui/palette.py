@@ -33,6 +33,14 @@ GAUGE_DIGITAL_RING   = "#0a5bd1"
 GAUGE_DIGITAL_TRACK  = "#2c2c31"
 GAUGE_DIGITAL_NUMBER = "#ffffff"
 
+# "grandprix" gauge style — old TV race graphic: open gray ring, white lines, silver needle with a red tip
+GAUGE_GRAND_PRIX_BODY   = "#4a4a50"
+GAUGE_GRAND_PRIX_LINES  = "#f5f5f5"
+GAUGE_GRAND_PRIX_NEEDLE = "#dcdcdc"
+GAUGE_GRAND_PRIX_TIP    = "#d60b0b"
+GAUGE_GRAND_PRIX_METAL  = "#a8a8a8"
+GAUGE_GRAND_PRIX_HUB    = "#f0f0f0"
+
 # "veglia" gauge style — 70s/80s Italian dial (Veglia Borletti), black face with yellow markings,
 # numbering rotated so 0 sits at 3 o'clock instead of bottom-center
 GAUGE_VEGLIA_FACE   = "#141414"

@@ -325,6 +325,7 @@ class SettingsDialog:
         addTextRow(parent, "Label text", labelTextForEditing, setLabelText, self._onChange)
         self._fontRow(parent, "Label font", "labelFontFamily")
         self._colorRow(parent, "Label color", "labelColor")
+        self._colorRow(parent, "Readout box", "readoutBoxColor")
         for title, field in (
             ("Show ticks", "showTicks"), ("Show numbers", "showNumbers"),
             ("Show label", "showLabel"), ("Show readout", "showReadout"),

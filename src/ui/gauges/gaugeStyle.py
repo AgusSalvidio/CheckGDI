@@ -1,7 +1,9 @@
 import tkinter as tk
 
 from src.core.gaugeDesign import GaugeDesign
+from src.ui.gauges.dialScale import DialScale
 from src.ui.gauges.look import Look
+from src.ui.needleStyles import NeedleColors, NeedlePose, needleOf
 from src.ui.palette import (
     GAUGE_BEZEL_INNER, GAUGE_BEZEL_OUTER, GAUGE_FACE, GAUGE_HUB, GAUGE_HUB_RING, GAUGE_NEEDLE, GAUGE_NEEDLE_TAIL,
     GAUGE_NUMBER, GAUGE_TICK,
@@ -88,3 +90,14 @@ class RoundGauge(GaugeStyle):
     def _drawDial(self, canvas: tk.Canvas, cx: float, cy: float, radius: float, count: int, gdiMax: int,
                   look: Look) -> None:
         raise NotImplementedError
+
+    def _drawNeedle(self, canvas: tk.Canvas, scale: DialScale, count: int, length: float, ownNeedle: str,
+                    look: Look) -> None:
+        """`ownNeedle` is the style's own needle, for a design that doesn't choose one."""
+        needleOf(look.design.orDefault("needleStyle", ownNeedle)).draw(
+            canvas, NeedlePose(scale.cx, scale.cy, scale.angleOf(count), length, look.design.needleThickness),
+            NeedleColors(
+                look.color("needleColor"), look.color("needleTailColor"), look.color("accentColor"),
+                look.color("numberColor"),
+            ),
+        )

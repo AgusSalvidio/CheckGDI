@@ -39,3 +39,16 @@ def ringPiece(cx: float, cy: float, inner: float, outer: float, startDeg: float,
     return flat(
         [point(cx, cy, outer, angle) for angle in angles] + [point(cx, cy, inner, angle) for angle in reversed(angles)]
     )
+
+
+def _luminance(color: str) -> float:
+    """How bright a color looks, from 0 (black) to 1 (white)."""
+    red, green, blue = hexToRgb(color)
+    return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
+
+
+def legibleOn(background: str, preferred: str) -> str:
+    """The preferred color for a text on that background, or near black or white where it could not be read."""
+    if abs(_luminance(background) - _luminance(preferred)) >= 0.35:
+        return preferred
+    return "#111111" if _luminance(background) > 0.5 else "#ffffff"

@@ -15,4 +15,6 @@ def resolvedColor(context, field: str) -> str:
     design = context.design()
     if field in _CARD_COLOR_ATTRIBUTES:
         return getattr(cards.CardColors.of(design), _CARD_COLOR_ATTRIBUTES[field])
-    return gaugeStyles.lookOf(design).color(field)
+    look = gaugeStyles.lookOf(design)
+    # While it is "auto" it changes with the count: its swatch shows the safe zone.
+    return look.readoutBoxColor(0) if field == "readoutBoxColor" else look.color(field)

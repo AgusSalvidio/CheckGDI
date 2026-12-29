@@ -5,6 +5,7 @@ from src.ui.gauges.analogGauge import AnalogGauge
 from src.ui.gauges.analogSpecs import ANALOG_GAUGE_SPECS
 from src.ui.gauges.digitalGauge import DigitalGauge
 from src.ui.gauges.gaugeStyle import GaugeStyle
+from src.ui.gauges.grandPrixGauge import GrandPrixGauge
 from src.ui.gauges.jdmGauge import JdmGauge
 from src.ui.gauges.look import Look
 from src.ui.gauges.telemetryGauge import TelemetryGauge
@@ -26,6 +27,7 @@ GAUGE_STYLES: tuple[GaugeStyle, ...] = (
     JdmGauge(),
     TelemetryGauge(),
     DigitalGauge(),
+    GrandPrixGauge(),
 )
 
 

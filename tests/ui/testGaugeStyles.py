@@ -19,7 +19,8 @@ def lookOf(key):
 class GaugeStylesTest(unittest.TestCase):
     def testTheStylesAreListedInTheOrderTheDialogShowsThem(self):
         self.assertEqual(
-            ["classic", "retro", "veglia", "ferrari", "aston", "american", "amber", "german", "jdm", "telemetry", "digital"],
+            ["classic", "retro", "veglia", "ferrari", "aston", "american", "amber", "german", "jdm", "telemetry", "digital",
+             "grandprix"],
             [key for key, _ in gaugeStyles.choices()],
         )
 
