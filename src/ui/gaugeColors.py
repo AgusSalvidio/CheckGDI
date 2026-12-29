@@ -21,8 +21,8 @@ def resolvedColor(context, field: str) -> str:
     if field == "accentColor":
         return resolvedColor(context, "needleColor")
     if field == "majorTickColor":
-        # A style without a color of its own for them draws its major ticks with the tick color.
-        return gaugeWidget.ownMajorTickColor(design.gaugeStyle) or resolvedColor(context, "tickColor")
+        # Major ticks take the tick color until the design picks one for them.
+        return resolvedColor(context, "tickColor")
     return gaugeWidget.styleDefault(design.gaugeStyle, field)
 
 

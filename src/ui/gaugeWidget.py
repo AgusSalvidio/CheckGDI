@@ -90,33 +90,19 @@ def _drawMetalBezel(canvas: tk.Canvas, shape: "DialShape", outerRadius: float, i
 
 
 
-def _drawHub(canvas: tk.Canvas, cx: float, cy: float, hubRadius: float, style: str,
+def _drawHub(canvas: tk.Canvas, cx: float, cy: float, hubRadius: float,
               ringColor: str, capColor: str, slotColor: str) -> None:
-    """A ring with a cap in the middle: a flat screw head with a slot ("screw"), or a shaded metal dome ("dome")."""
+    """A ring with a flat screw head in the middle, with a slot across it."""
     canvas.create_oval(
         cx - hubRadius, cy - hubRadius, cx + hubRadius, cy + hubRadius,
         fill=ringColor, outline="",
     )
-    if style == "dome":
-        _drawDomeCap(canvas, cx, cy, hubRadius * 0.62, capColor)
-        return
     screwRadius = hubRadius * 0.55
     canvas.create_oval(
         cx - screwRadius, cy - screwRadius, cx + screwRadius, cy + screwRadius,
         fill=capColor, outline="",
     )
     canvas.create_line(cx - screwRadius * 0.7, cy, cx + screwRadius * 0.7, cy, fill=slotColor, width=1)
-
-
-def _drawDomeCap(canvas: tk.Canvas, cx: float, cy: float, radius: float, color: str, discs: int = 7) -> None:
-    """Shrinking discs from a shaded edge to the cap color, each a little higher and to the left, so the
-    light seems to hit a dome from the top-left."""
-    shade = _blendRgb(color, "#000000", 0.55)
-    for i in range(discs):
-        t = i / (discs - 1)
-        r = radius * (1 - 0.6 * t)
-        x, y = cx - radius * 0.22 * t, cy - radius * 0.22 * t
-        canvas.create_oval(x - r, y - r, x + r, y + r, fill=_blendRgb(shade, color, t), outline="")
 
 
 class DialShape:
@@ -373,9 +359,7 @@ class AnalogGaugeSpec:
     # drawn under it, and the bezel runs along it. None = a whole round dial.
     faceCut: float | None = None
     readoutYRatio: float = 0.45  # vertical position of the readout, as a ratio of the face radius below the center
-    majorTickColor: str | None = None  # None = the same as the other ticks
     hubRadiusRatio: float = 0.1  # radius of the needle hub, as a ratio of the face radius
-    hubStyle: str = "screw"  # "screw" (flat cap with a slot) or "dome" (shaded metal dome)
     needleStyle: str = "classic"  # the needle drawn while the design's needle style is "auto"
 
 
@@ -501,11 +485,6 @@ def styleDefault(gaugeStyle: str, field: str) -> str:
     return getattr(spec, _ANALOG_DEFAULT_ATTRIBUTES.get(field, "tickColor")) or spec.tickColor
 
 
-def ownMajorTickColor(gaugeStyle: str) -> str | None:
-    """The color a style gives its major ticks, or None when they take the tick color."""
-    return _analogSpec(gaugeStyle).majorTickColor if gaugeStyles.isAnalog(gaugeStyle) else None
-
-
 def defaultFontFamily(gaugeStyle: str) -> str:
     return _analogSpec(gaugeStyle).fontFamily if gaugeStyles.isAnalog(gaugeStyle) else "Consolas"
 
@@ -556,7 +535,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         canvas, cx, cy, faceRadius, gdiMax, effectiveTick, effectiveNumber,
         effectiveFont, design, thin=spec.thinTicks, accentColor=effectiveAccent,
         angleStart=spec.angleStart, angleSweep=spec.angleSweep, tintByZone=not sectorShown,
-        majorTickColor=resolved(design.majorTickColor, spec.majorTickColor or effectiveTick),
+        majorTickColor=resolved(design.majorTickColor, effectiveTick),
     )
 
     if design.showLabel:
@@ -584,7 +563,7 @@ def _drawAnalog(canvas: tk.Canvas, cx: float, cy: float, radius: float, count: i
         effectiveAccent, effectiveNumber, design.needleThickness,
     )
     _drawHub(
-        canvas, cx, cy, faceRadius * spec.hubRadiusRatio, spec.hubStyle,
+        canvas, cx, cy, faceRadius * spec.hubRadiusRatio,
         resolved(design.hubRingColor, spec.hubRingColor), resolved(design.hubCapColor, spec.hubCapColor), effectiveDial,
     )
 

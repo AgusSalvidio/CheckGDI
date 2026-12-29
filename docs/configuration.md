@@ -68,7 +68,7 @@ Every other part of the design is `auto` (the style's own look) until you set it
 |----------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | `GAUGE_BEZEL_LIGHT_COLOR`, `GAUGE_BEZEL_DARK_COLOR`                              | The two tones of the bezel (the ring around the face)                    |
 | `GAUGE_TICK_COLOR`, `GAUGE_INNER_RING_COLOR`                                     | Tick marks outside the warn zone; the thin ring inside the face          |
-| `GAUGE_MAJOR_TICK_COLOR`                                                         | The numbered ticks (default: the style's own, or the tick color)        |
+| `GAUGE_MAJOR_TICK_COLOR`                                                         | The numbered ticks (default: the tick color)                            |
 | `GAUGE_HUB_RING_COLOR`, `GAUGE_HUB_CAP_COLOR`, `GAUGE_NEEDLE_TAIL_COLOR`         | Needle hub (ring and cap) and the needle tail                            |
 | `GAUGE_LABEL_COLOR`, `GAUGE_LABEL_FONT_FAMILY`                                   | Color and font of the label (default: the same as the numbers)           |
 | `GAUGE_GLOW_COLOR`                                                               | The light behind the scale of `amber`                                    |

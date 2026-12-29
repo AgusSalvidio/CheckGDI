@@ -43,13 +43,6 @@ class HubTest(unittest.TestCase):
 
         self.assertEqual(1, len(slots))
 
-    def testADomedHubShadesItsCapAndHasNoSlot(self):
-        canvas = drawn(hubStyle="dome", hubRadiusRatio=0.2)
-        slots = [call for call in canvas.create_line.call_args_list if call.kwargs.get("fill") == DIAL]
-
-        self.assertEqual([], slots)
-        self.assertGreater(len(discsInside(canvas, FACE * 0.2)), 3)
-        self.assertIn(CAP, {call.kwargs.get("fill") for call in discsInside(canvas, FACE * 0.2)})
 
 
 if __name__ == "__main__":
