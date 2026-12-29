@@ -21,9 +21,6 @@ class DesignAccess:
     def needleColor(self) -> str:
         return self.design().needleColor
 
-    def setNeedleColor(self, needleColor: str) -> None:
-        self._setField("needleColor", needleColor)
-
     def zoneMode(self) -> str:
         return self.design().zoneMode
 
@@ -33,26 +30,14 @@ class DesignAccess:
     def accentColor(self) -> str:
         return self.design().accentColor
 
-    def setAccentColor(self, accentColor: str) -> None:
-        self._setField("accentColor", accentColor)
-
     def numberColor(self) -> str:
         return self.design().numberColor
-
-    def setNumberColor(self, numberColor: str) -> None:
-        self._setField("numberColor", numberColor)
 
     def dialColor(self) -> str:
         return self.design().dialColor
 
-    def setDialColor(self, dialColor: str) -> None:
-        self._setField("dialColor", dialColor)
-
     def fontFamily(self) -> str:
         return self.design().fontFamily
-
-    def setFontFamily(self, fontFamily: str) -> None:
-        self._setField("fontFamily", fontFamily)
 
     def needleThickness(self) -> float:
         return self.design().needleThickness
