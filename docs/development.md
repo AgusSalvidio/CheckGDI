@@ -83,11 +83,14 @@ src/
     simulatedProcessManager.py  Leaking stand-in processes for other OSes
     processChecker.py       Polls every process, notifies past critical
     resultSources.py        Real processes or the Testing simulations
+    refreshCycle.py         Keeps refreshing even when a refresh fails
     gaugeDesign.py          Everything a profile decides about how the gauge looks
     designAccess.py         Reads and changes single values of a design
+    profiles.py             The saved designs by name, and the active one
     zones.py                The three color zones and the thresholds between them
     processLabels.py        Process names and suggestions for new instances
     windowContext.py        The own design of a separate window
+    detachedWindows.py      The separate windows, and how many to reopen
   notifications/
     notifiableEvent.py      The contents of a notification
     notifiers.py            Picks tray balloons on Windows, notify-send elsewhere
@@ -96,8 +99,11 @@ src/
   ui/
     monitorWindow.py        The main window
     processWindow.py        A separate window for a single process
+    windowSizes.py          The smallest size of each view, for both windows
     cards.py                Bar and gauge cards
     gaugeWidget.py          Drawing of every gauge style and needle
+    gaugeStyles.py          The gauge styles there are, and their names
+    needleStyles.py         The needle styles there are, and their names
     reusingCanvas.py        Redraws reusing text items (slow on Linux)
     gaugeColors.py          Resolves "auto" colors and fonts to the style's defaults
     settingsDialog.py       The Settings window and its tabs
@@ -111,11 +117,11 @@ assets/                     Logo
 
 ## How it fits together
 
-- **`ApplicationContext`** is the single object the UI talks to. It owns the
-  active design, the profiles, the process names and the separate windows, and
-  delegates to a process manager, `ConfigManager`, `SettingsStore` and a
-  notifier. All four can be passed in, which is how the tests replace the Win32
-  parts with fakes.
+- **`ApplicationContext`** is the single object the UI talks to. It keeps the
+  profiles in `Profiles`, the separate windows in `DetachedWindows` and the
+  process names in `ProcessLabels`, and writes them to disk. It delegates to a
+  process manager, `ConfigManager`, `SettingsStore` and a notifier. All four can
+  be passed in, which is how the tests replace the Win32 parts with fakes.
 - **Platform**: the only Windows-specific code is reading GDI counts and
   executable descriptions (`ProcessManager`) and the tray balloons
   (`TrayBalloonNotifier`). `processManagerFor()` and `notifierFor()` pick them
@@ -124,20 +130,26 @@ assets/                     Logo
 - **Designs** are immutable `GaugeDesign` values. A value of `"auto"` means "the
   style's own default", resolved at draw time by `gaugeColors`. Changing a
   setting replaces the design with a new one (`design.replacing(...)`).
-- **Profiles** are named designs stored in `.gdi_monitor_settings.json`. A
-  profile saved by an older version is filled in from the `.env` design, so new
-  settings never break an existing file.
+- **Profiles** are named designs stored in `.gdi_monitor_settings.json`; the
+  active one gives the design in use, and there is always one. A profile saved
+  by an older version is filled in from the `.env` design, so new settings never
+  break an existing file.
 - **Edit sessions**: opening the Settings window calls `beginEditSession()`,
   which snapshots the state and stops writing to disk. **Save** calls
   `commitEditSession()`; **Cancel** calls `cancelEditSession()` and restores the
   snapshot. Process names, separate windows and the window position are written
   straight to disk instead, outside any session.
-- **Separate windows** get a `WindowContext`: it holds its own design and
-  forwards everything else to the `ApplicationContext`.
+- **Separate windows** get a `WindowContext`: it holds its own design and takes
+  from the `ApplicationContext` only what a separate window needs: the scale,
+  the view, the cards and the process names. PIDs change between runs, so
+  `DetachedWindows` remembers how many instances of each executable had a
+  window, and gives that many of them one again at startup.
 - **Polling**: `MonitorWindow` asks `ResultSources` for a reading on every tick.
   A reading carries the results, an optional note for the footer (set while a
   simulation runs) and when to read again. The time a refresh takes counts
-  towards that interval, so the Testing previews keep their pace.
+  towards that interval, so the Testing previews keep their pace. A refresh that
+  fails shows the error in the footer, and `RefreshCycle` still schedules the
+  next one.
 - **Cards** are built once and then shown each new count (`card.show(count)`).
   They are only built again when something else they are made from changes: the
   processes, their names, the view or the design (`cards.layoutOf`). Rebuilding
