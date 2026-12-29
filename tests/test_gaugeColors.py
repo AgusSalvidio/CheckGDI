@@ -4,15 +4,15 @@ import unittest
 from src.config.configManager import AUTO_DESIGN_KEYS
 from src.ui import gaugeColors
 from tests.testResources.applicationContextTestResource import applicationContextTestResource
+from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
-STYLES = ("classic", "retro", "veglia", "ferrari", "aston", "jdm", "telemetry", "digital")
 HEX_COLOR = re.compile(r"^#[0-9a-f]{6}$")
 COLOR_FIELDS = [field for field in AUTO_DESIGN_KEYS if field.endswith("Color")]
 
 
 class ResolvedColorTest(unittest.TestCase):
     def testEveryColorOfTheDesignResolvesToARealColorInEveryStyle(self):
-        for style in STYLES:
+        for style in gaugeDrawingTestResource.everyGaugeStyle():
             for field in COLOR_FIELDS:
                 with self.subTest(style=style, field=field):
                     self.assertRegex(gaugeColors.resolvedColor(applicationContextTestResource.contextStyled(style), field), HEX_COLOR)

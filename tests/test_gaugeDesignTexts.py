@@ -6,7 +6,6 @@ from tests.testResources.designTestResource import designTestResource
 from tests.testResources.gaugeDrawingTestResource import gaugeDrawingTestResource
 
 CHOSEN = "#123456"
-ALL_STYLES = ("classic", "retro", "veglia", "ferrari", "aston", "jdm", "telemetry", "digital")
 
 
 def drawn(gaugeStyle="classic", count=1234, **changes):
@@ -41,7 +40,7 @@ class FontsAndTextsTest(unittest.TestCase):
         self.assertEqual("Consolas", fontOf(canvas, "x1000")[0])
 
     def testTheLabelTextCanBeReplacedInEveryStyle(self):
-        for style in ALL_STYLES:
+        for style in gaugeDrawingTestResource.everyGaugeStyle():
             with self.subTest(style=style):
                 self.assertIn("MY TEXT", texts(drawn(style, labelText="MY TEXT")))
 
@@ -71,13 +70,13 @@ class VisibilityTest(unittest.TestCase):
                 self.assertIn("1234", hidden)
 
     def testTheLabelCanBeHiddenInEveryStyle(self):
-        for style in ALL_STYLES:
+        for style in gaugeDrawingTestResource.everyGaugeStyle():
             with self.subTest(style=style):
                 self.assertIn("MY TEXT", texts(drawn(style, labelText="MY TEXT")))
                 self.assertNotIn("MY TEXT", texts(drawn(style, labelText="MY TEXT", showLabel=False)))
 
     def testTheReadoutCanBeHiddenInEveryStyle(self):
-        for style in ALL_STYLES:
+        for style in gaugeDrawingTestResource.everyGaugeStyle():
             with self.subTest(style=style):
                 self.assertIn("1234", texts(drawn(style)))
                 self.assertNotIn("1234", texts(drawn(style, showReadout=False)))

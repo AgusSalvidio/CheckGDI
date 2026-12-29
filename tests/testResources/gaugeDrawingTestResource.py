@@ -1,13 +1,19 @@
 from unittest.mock import MagicMock, patch
 
 from src.core.gaugeDesign import GaugeDesign
-from src.ui import gaugeWidget
+from src.ui import gaugeStyles, gaugeWidget
 
 # The key a gauge style made for a test is registered under while it draws.
 TEST_STYLE = "teststyle"
 
 
 class GaugeDrawingTestResource:
+    # ====================== ACCESSING - STYLES ====================== #
+
+    def everyGaugeStyle(self) -> list[str]:
+        """The key of every gauge style there is, from the registry."""
+        return [key for key, _ in gaugeStyles.choices()]
+
     # ====================== ACCESSING - CANVASES ====================== #
 
     def canvas(self) -> MagicMock:
